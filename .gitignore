@@ -1,0 +1,16 @@
+node_modules/
+*.log
+.DS_Store
+
+.cache/
+
+# Unity-generated caches and machine-specific settings
+unity/**/Library/
+unity/**/Temp/
+unity/**/Obj/
+unity/**/Build/
+unity/**/Builds/
+unity/**/Logs/
+unity/**/UserSettings/
+unity/**/*.csproj
+unity/**/*.sln
