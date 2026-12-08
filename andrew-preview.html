@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IT RAGE — проба Эндрю</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#171919;color:#e9e0d2}
+    *{box-sizing:border-box}body{margin:0}main{max-width:1160px;margin:0 auto;padding:24px}
+    h1{font-size:clamp(24px,4vw,36px);margin:0 0 8px}p{line-height:1.5;color:#c9bdb0}
+    .eyebrow{color:#d39d59;letter-spacing:.12em;font-weight:700;font-size:12px;text-transform:uppercase}
+    .notice{border-left:3px solid #bd8150;background:#2a2521;padding:12px 16px;margin:18px 0;color:#e2cfba}
+    .layout{display:grid;grid-template-columns:minmax(0,800px) minmax(210px,1fr);gap:20px}
+    canvas{width:100%;height:auto;display:block;background:#191b1a;image-rendering:pixelated;border:1px solid #65513d}
+    .controls{background:#242522;border:1px solid #51483e;padding:16px;align-self:start}
+    .group{margin-bottom:18px}.group:last-child{margin-bottom:0}.label{display:block;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.08em;color:#b9a58c;margin-bottom:8px}
+    select,button{font:inherit;color:#e9e0d2;background:#32332e;border:1px solid #655c4f;border-radius:4px;padding:9px;cursor:pointer}
+    select{width:100%}button:hover{border-color:#d49c57}button[aria-pressed=true]{background:#775832;border-color:#e8b971;color:white}
+    .direction-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.direction-grid button{min-height:40px}.direction-grid span{text-align:center;color:#817362;align-self:center}
+    .actions{display:grid;gap:6px}.actions button{text-align:left}.foot{font-size:13px;color:#a99b89}.status{min-height:1.5em;color:#e4c49b;font-size:13px}
+    a{color:#ebba78}@media(max-width:800px){main{padding:15px}.layout{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;gap:15px}.group{margin:0}.notice{font-size:14px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">IT RAGE · мастерская спрайтов</div>
+  <h1>Эндрю: проверка движения</h1>
+  <p>Анимированные кадры на тестовом фоне 800 × 600. Это просмотрщик, а не игровой уровень.</p>
+  <div class="notice">Рабочая версия: броня и стойка ещё дорабатываются. Фон — концепт с отражёнными краями; он не является готовой картой.</div>
+  <div class="layout">
+    <div><canvas id="scene" width="800" height="600" aria-label="Анимационная проба Эндрю на тестовой сцене"></canvas><p id="status" class="status" role="status">Загружаю изображения…</p></div>
+    <section class="controls" aria-label="Управление просмотром">
+      <div class="group"><label class="label" for="version">Вариант</label><select id="version"><option value="v2">Новая переработка</option><option value="v1">Предыдущая проба</option></select></div>
+      <div class="group"><span class="label">Направление на экране</span><div class="direction-grid">
+        <button type="button" data-dir="NW">↖</button><button type="button" data-dir="N">↑</button><button type="button" data-dir="NE">↗</button>
+        <button type="button" data-dir="W">←</button><span>взгляд</span><button type="button" data-dir="E" aria-pressed="true">→</button>
+        <button type="button" data-dir="SW">↙</button><button type="button" data-dir="S">↓</button><button type="button" data-dir="SE">↘</button>
+      </div></div>
+      <div class="group"><span class="label">Движение</span><div class="actions">
+        <button type="button" data-action="stance" aria-pressed="true">Стойка</button>
+        <button type="button" data-action="run">Бег</button>
+        <button type="button" data-action="swing">Удар</button>
+      </div></div>
+      <div class="group"><button id="pause" type="button" aria-pressed="false">Пауза</button></div>
+      <div class="group foot">Все ракурсы — один анимированный набор. У новой версии изменены стойка и детали брони. В игре этот набор пока не используется.</div>
+    </section>
+  </div>
+  <p class="foot">Основa: <a href="https://github.com/flareteam/flare-game">FLARE Game</a>, CC BY-SA 3.0. <a href="/assets/sprite-study/flare-redraw-v2/andrew-flare-directions.gif">Восемь направлений одним GIF</a> · <a href="/assets/sprite-study/flare-redraw-v2/andrew-flare-scene-test.gif">Сцена одним GIF</a></p>
+</main>
+<script type="module" src="/src/andrew-preview.js"></script>
+</body>
+</html>

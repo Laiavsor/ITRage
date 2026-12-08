@@ -1,0 +1,58 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DIRECTIONS, PROFILES, newWeaponState, requestWeapon, startAttack, advanceAttack, facingForVector, frameForState} from '../src/weapon-lab-core.js';
+
+test('eight screen aim directions map to the atlas rows without mirroring', () => {
+  const vectors = [[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
+  for (let row=0; row<8; row++) assert.equal(facingForVector(...vectors[row]), row, DIRECTIONS[row]);
+  assert.equal(facingForVector(0,0,4), 4);
+});
+test('mace impact occurs once at the attack frame, including a large update', () => {
+  const s = newWeaponState('mace');
+  assert.equal(startAttack(s, 1, 0), true);
+  assert.deepEqual(advanceAttack(s,.19), []);
+  assert.equal(frameForState(s,false,0), 13);
+  const events = advanceAttack(s,.21);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'melee');
+  assert.equal(events[0].row, 2);
+  assert.equal(s.attack, null);
+  assert.deepEqual(advanceAttack(s,1), []);
+});
+test('dual pistols fire the right and left shots at distinct recoil frames', () => {
+  const s = newWeaponState('pistols');
+  startAttack(s, 0, -1);
+  assert.equal(frameForState(s,false,0), 12);
+  assert.deepEqual(advanceAttack(s,.099), []);
+  const first = advanceAttack(s,.001);
+  assert.equal(first.length, 1); assert.equal(first[0].hand, 'right');
+  assert.equal(frameForState(s,false,0), 13);
+  const second = advanceAttack(s,.2);
+  assert.equal(second.length, 1); assert.equal(second[0].hand, 'left');
+  assert.equal(frameForState(s,false,0), 15);
+  advanceAttack(s,.1);
+  assert.equal(s.attack, null);
+});
+test('switch during attack queues until its events finish and aim is locked', () => {
+  const s = newWeaponState('pistols');
+  startAttack(s, 1, 0);
+  assert.equal(startAttack(s, -1, 0), false);
+  requestWeapon(s, 'mace');
+  assert.equal(s.weapon, 'pistols'); assert.equal(s.pending, 'mace');
+  const events = advanceAttack(s, 1);
+  assert.deepEqual(events.map(e=>e.hand), ['right','left']);
+  assert.ok(events.every(e=>e.weapon==='pistols' && e.dx===1 && e.dy===0));
+  assert.equal(s.weapon, 'mace'); assert.equal(s.pending, null);
+  assert.equal(requestWeapon(s, 'missing'), false);
+  assert.equal(s.weapon, 'mace');
+});
+test('cancelling a queued swap and zero elapsed time do not trigger events', () => {
+  const s = newWeaponState('mace');startAttack(s,1,1);
+  requestWeapon(s,'pistols');requestWeapon(s,'mace');assert.equal(s.pending,null);
+  assert.deepEqual(advanceAttack(s,0), []);
+  assert.throws(()=>advanceAttack(s,-1), RangeError);
+  assert.equal(PROFILES.mace.events.length,1);
+  const guns = newWeaponState('pistols'); startAttack(guns,1,0);
+  const two = advanceAttack(guns,.3); assert.equal(two.length,2);
+  assert.equal(frameForState(guns,false,0),15);
+});

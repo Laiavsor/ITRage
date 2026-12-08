@@ -14,3 +14,7 @@ unity/**/Logs/
 unity/**/UserSettings/
 unity/**/*.csproj
 unity/**/*.sln
+
+# Python bytecode
+__pycache__/
+*.py[cod]
