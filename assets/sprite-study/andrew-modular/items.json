@@ -1,0 +1,7 @@
+{
+  "category": "one-handed-slashing",
+  "items": [
+    {"id": "steel", "name": "Стальной меч", "sprite": "sword-steel.png", "grip": [64, 180], "referenceWidth": 18, "referenceLength": 148},
+    {"id": "tech", "name": "Техномеч", "sprite": "sword-tech.png", "grip": [64, 180], "referenceWidth": 18, "referenceLength": 148}
+  ]
+}

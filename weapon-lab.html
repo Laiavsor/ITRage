@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT RAGE — оружейный полигон</title>
+<style>
+ :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#171918;color:#e9ded0}*{box-sizing:border-box}body{margin:0}main{max-width:1200px;margin:auto;padding:24px}
+ .kicker{color:#d09a59;text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700}h1{margin:7px 0;font-size:clamp(24px,4vw,37px)}p{color:#c9beb0;line-height:1.5}
+ .notice{background:#2c2822;border-left:3px solid #bd8850;padding:11px 15px;margin:18px 0;color:#e7d4b9}
+ .layout{display:grid;grid-template-columns:minmax(0,800px) minmax(230px,1fr);gap:20px}canvas{display:block;width:100%;height:auto;border:1px solid #69543e;background:#202120;cursor:crosshair;touch-action:none}
+ aside{background:#242521;border:1px solid #50483d;padding:17px;align-self:start}h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:#d0ad81;margin:0 0 10px}
+ button{font:inherit;color:#e9ded0;background:#30312c;border:1px solid #665b4e;border-radius:4px;padding:11px;cursor:pointer}button:hover{border-color:#e0ad71}button[aria-pressed=true]{background:#795a33;border-color:#dba965;color:white}.weapons{display:grid;gap:7px}.weapons button{text-align:left}aside section+section{margin-top:22px}.caption{font-size:13px;color:#b8aa97;line-height:1.5}.status{font-size:13px;min-height:1.5em;color:#e2c49f}.key{display:inline-block;border:1px solid #6d6050;border-radius:3px;padding:0 4px;color:#e9d1ae}
+ a{color:#e0aa6a}@media(max-width:850px){main{padding:15px}.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:15px}aside section+section{margin-top:0}}
+</style>
+</head>
+<body><main>
+ <div class="kicker">IT RAGE · испытательный сектор</div><h1>Эндрю: оружейный полигон</h1>
+ <p>Проверка экспериментальных спрайтов и боевых событий для разных сочетаний оружия.</p>
+ <div class="notice">Отдельный боевой стенд, не основной рейд. Противники и их поведение здесь временные; проверяем оружие и анимацию.</div>
+ <div class="layout"><div>
+   <canvas id="arena" width="800" height="600" tabindex="0" aria-label="Боевой полигон Эндрю"></canvas>
+   <p id="status" class="status" role="status">Загрузка полигона…</p>
+   <p id="load-message" class="caption" role="status"></p>
+   <p id="run-load-message" class="caption" role="status"></p>
+   <button id="retry-load" type="button" hidden>Повторить загрузку</button>
+   <noscript><p>Для полигона нужен включённый JavaScript.</p></noscript><p id="lab-stats" class="caption"></p>
+ </div><aside>
+   <section><h2>Вооружение</h2><div class="weapons">
+    <button type="button" data-weapon="mace" aria-pressed="true">1 &nbsp; Булава</button>
+    <button type="button" data-weapon="pistols" aria-pressed="false">2 &nbsp; Парные пистолеты</button>
+    <button type="button" data-weapon="mixed" aria-pressed="false">3 &nbsp; Булава + пистолет</button>
+    <button type="button" data-weapon="sword" aria-pressed="false">4 &nbsp; Одноручный меч</button>
+    <button type="button" data-weapon="rapier" aria-pressed="false">5 &nbsp; Рапира</button>
+    <button type="button" data-weapon="swordshield" aria-pressed="false">6 &nbsp; Меч + щит</button>
+   </div><p class="caption">Во время атаки смена оружия выполняется после её завершения.</p></section>
+   <section><h2>Управление</h2><p class="caption"><span class="key">W A S D</span> движение<br><span class="key">мышь</span> прицел<br><span class="key">ЛКМ</span> основная атака<br><span class="key">ПКМ</span> атака второй рукой (вариант 3)<br><span class="key">Q</span> пробный жест навыка<br><span class="key">1 / 2 / 3 / 4 / 5 / 6</span> смена оружия<br><span class="key">Esc</span> пауза</p><button id="pause-lab" type="button" aria-pressed="false">Пауза</button></section>
+   <section><h2>Что проверяется</h2><p class="caption">Булава наносит урон в фазе удара. Парные пистолеты стреляют одной общей атакой; в варианте с булавой пистолет во второй руке активируется отдельно. Жест навыка пока повторяет имеющиеся действия и показывает временный эффект, не способность героя. Одновременные действия пока не поддерживаются. Прицел на силуэте врага направлен к его позиции на земле. Направление фиксируется на время атаки; снаряды не самонаводятся.</p><button id="reset-lab" type="button">Начать заново</button></section>
+ </aside></div>
+ <p class="caption">Это ранние кадры: ещё нужно проверить хват, оружейные перекрытия, качество переходов и остальные действия. Основа персонажа — <a href="https://github.com/flareteam/flare-game">FLARE Game</a>, CC BY-SA 3.0.</p>
+</main><script type="module" src="/src/weapon-lab.js"></script></body></html>
