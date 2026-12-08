@@ -56,3 +56,20 @@ test('cancelling a queued swap and zero elapsed time do not trigger events', () 
   const two = advanceAttack(guns,.3); assert.equal(two.length,2);
   assert.equal(frameForState(guns,false,0),15);
 });
+
+test('mixed hands select distinct frames and events, and serialize safely', () => {
+  const state=newWeaponState('mixed');
+  assert.equal(startAttack(state,1,0,'offhand'),true);
+  assert.equal(frameForState(state,false,0,0),16);
+  assert.equal(startAttack(state,1,0,'main'),false);
+  assert.deepEqual(advanceAttack(state,.1).map(e=>[e.type,e.hand,e.action]),[['shot','left','offhand']]);
+  assert.equal(frameForState(state,false,0,0),17);
+  advanceAttack(state,.3);
+  assert.equal(startAttack(state,1,0,'main'),true);
+  assert.equal(frameForState(state,false,0,0),12);
+  assert.deepEqual(advanceAttack(state,.2).map(e=>[e.type,e.action]),[['melee','main']]);
+  advanceAttack(state,.2);
+  assert.equal(startAttack(state,1,0,'invalid'),false);
+  requestWeapon(state,'pistols');
+  assert.equal(startAttack(state,1,0,'offhand'),false);
+});

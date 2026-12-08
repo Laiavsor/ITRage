@@ -47,6 +47,11 @@ test('preview serves animation assets and rejects unrelated files', async t => {
   response = await fetch(base + '/assets/sprite-study/flare-dual/andrew-dual-pistols.png', {method:'HEAD'});
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /image\/png/);
+  response = await fetch(base + '/assets/sprite-study/flare-mixed/andrew-mace-offhand-pistol.png', {method:'HEAD'});
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /image\/png/);
+  response = await fetch(base + '/src/equipment-animation.js');
+  assert.equal(response.status, 200);
   response = await fetch(base + '/.git/config');
   assert.equal(response.status, 404);
 });

@@ -1,22 +1,29 @@
 import {DIRECTIONS, PROFILES, newWeaponState, requestWeapon, startAttack, advanceAttack, facingForVector, frameForState} from './weapon-lab-core.js';
+import {lookupAndrewPrototype} from './equipment-animation.js';
+import {loadImage} from './image-loader.js';
 
 const canvas = document.querySelector('#arena');
 const ctx = canvas.getContext('2d');
 const status = document.querySelector('#status');
 const pauseButton = document.querySelector('#pause-lab');
-const WEAPON_IMAGES = {
-  mace: '/assets/sprite-study/flare-redraw-v2/andrew-flare-redraw-study.png',
-  pistols: '/assets/sprite-study/flare-dual/andrew-dual-pistols.png',
-};
-const load = url => new Promise((resolve, reject) => {
-  const image = new Image();
-  image.onload = () => resolve(image);
-  image.onerror = () => reject(new Error(`Не удалось загрузить ${url}`));
-  image.src = url;
-});
+// These are the exact baked visual specimens, not arbitrary weapons of a
+// category. Unsupported combinations remain "not-rendered" in the catalog.
+const mace = {kind:'one',category:'blunt',visual:'mace'};
+const pistol = {kind:'one',category:'ranged',visual:'eightport'};
+const specimens = {mace:[mace,null], pistols:[pistol,pistol], mixed:[mace,pistol]};
+const WEAPON_IMAGES = Object.fromEntries(Object.entries(specimens).map(([id,args]) => {
+  const result=lookupAndrewPrototype(...args);
+  if(result.status !== 'prototype' || result.art.id !== id) throw new Error(`Missing prototype: ${id}`);
+  return [id,result.art.url];
+}));
+const loadMessage = document.querySelector('#load-message');
+const retryLoad = document.querySelector('#retry-load');
 let images;
+let loading = false;
+let selectionVersion = 0;
 let weapons = newWeaponState();
-let player, enemies, bullets, effects, kills, impacts, shots, time, last, paused, holding;
+let player, enemies, bullets, effects, kills, impacts, shots, time, last, paused;
+const holding = {main:false,offhand:false};
 const keys = new Set();
 const mouse = {x: 610, y: 310};
 const enemySpawns = [[185, 180], [630, 200], [625, 490]];
@@ -26,18 +33,34 @@ function reset() {
   weapons = newWeaponState(weapons.weapon);
   player = {x:400, y:350, hp:100, inv:0};
   enemies = enemySpawns.map(([x,y], i) => ({x, y, hp:60, attack:0, dead:0, kind:i===1?'manager':'user'}));
-  bullets = []; effects = []; kills = 0; impacts = 0; shots = 0; time = 0; last = null; holding = false; keys.clear();
-  paused = false; pauseButton.textContent = 'Пауза'; pauseButton.setAttribute('aria-pressed','false');
+  bullets = []; effects = []; kills = 0; impacts = 0; shots = 0; time = 0; last = null; keys.clear();
+  holding.main = false; holding.offhand = false; paused = false; pauseButton.textContent = 'Пауза'; pauseButton.setAttribute('aria-pressed','false');
 }
 reset();
 function setPause(value) {
   paused = value;
-  if (value) { keys.clear(); holding = false; }
+  if (value) { keys.clear(); holding.main = false; holding.offhand = false; }
   last = null;
   pauseButton.textContent = value ? 'Продолжить' : 'Пауза';
   pauseButton.setAttribute('aria-pressed', String(value));
 }
-function selectWeapon(id) { requestWeapon(weapons,id); }
+async function selectWeapon(id) {
+  if (!images || !WEAPON_IMAGES[id]) return;
+  const version = ++selectionVersion;
+  if (!images[id]) {
+    loadMessage.textContent = `Загрузка набора «${PROFILES[id].name}»…`;
+    try {
+      const image = await loadImage(WEAPON_IMAGES[id]);
+      images[id] = image;
+    } catch (error) {
+      if (version === selectionVersion) loadMessage.textContent = `${error.message}. Нажмите на набор ещё раз.`;
+      return;
+    }
+  }
+  if (version !== selectionVersion) return;
+  loadMessage.textContent = '';
+  requestWeapon(weapons,id);
+}
 document.querySelectorAll('[data-weapon]').forEach(button => button.addEventListener('click', () => selectWeapon(button.dataset.weapon)));
 document.querySelector('#pause-lab').addEventListener('click', () => setPause(!paused));
 document.querySelector('#reset-lab').addEventListener('click', reset);
@@ -47,15 +70,33 @@ function aim(event) {
   mouse.y = clamp((event.clientY-rect.top) * canvas.height/rect.height, 0, canvas.height);
 }
 canvas.addEventListener('mousemove', aim);
-canvas.addEventListener('mousedown', e => {if(e.button===0){aim(e);canvas.focus();if(!paused&&player.hp>0)holding=true;e.preventDefault();}});
-window.addEventListener('mouseup', () => {holding=false;});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  if(e.button===0 || e.button===2) {
+    aim(e);canvas.focus();
+    if(images&&!paused&&player.hp>0) {
+      const action=e.button===0?'main':'offhand';
+      holding[action]=true;
+      // Start on the event itself, so a fast click between animation frames
+      // cannot disappear. Holding continues to repeat in the update loop.
+      const target=aimPoint();
+      startAttack(weapons,target.x-player.x,target.y-player.y,action);
+    }
+    e.preventDefault();
+  }
+});
+window.addEventListener('mouseup', e => {
+  if(e.button===0) holding.main=false;
+  if(e.button===2) holding.offhand=false;
+});
 window.addEventListener('keydown', e => {
   const key=e.key.toLowerCase();
-  if (['w','a','s','d','1','2','escape'].includes(key)) e.preventDefault();
+  if (['w','a','s','d','1','2','3','escape'].includes(key)) e.preventDefault();
   if (key==='escape' && !e.repeat) {setPause(!paused);return;}
   if (paused) return;
   if (key==='1'&&!e.repeat) selectWeapon('mace');
   if (key==='2'&&!e.repeat) selectWeapon('pistols');
+  if (key==='3'&&!e.repeat) selectWeapon('mixed');
   keys.add(key);
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
@@ -105,7 +146,12 @@ function update(dt) {
   const len=Math.hypot(dx,dy);player.moving=len>0;
   if (len) {player.x=clamp(player.x+dx/len*150*dt,35,765);player.y=clamp(player.y+dy/len*150*dt,90,560);}
   for (const event of advanceAttack(weapons,dt)) perform(event);
-  if (holding && !weapons.attack) {const target=aimPoint();startAttack(weapons,target.x-player.x,target.y-player.y);}
+  if (!weapons.attack) {
+    const target=aimPoint();
+    // Separate controls; simultaneous actions are not yet implemented.
+    if (holding.main) startAttack(weapons,target.x-player.x,target.y-player.y,'main');
+    else if (holding.offhand) startAttack(weapons,target.x-player.x,target.y-player.y,'offhand');
+  }
   for (const bullet of bullets) {
     bullet.x+=bullet.dx*440*dt;bullet.y+=bullet.dy*440*dt;bullet.life-=dt;
     if(bullet.x<0||bullet.x>800||bullet.y<0||bullet.y>600){bullet.life=0;continue;}
@@ -166,7 +212,7 @@ function draw() {
   if(paused||player.hp<=0){ctx.fillStyle='rgba(10,12,11,.72)';ctx.fillRect(0,0,800,600);ctx.fillStyle='#f2dfc1';ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillText(paused?'ПАУЗА':'МОТИВАЦИЯ ИСЧЕРПАНА',400,285);ctx.font='14px system-ui';ctx.fillText(paused?'Нажмите Esc или кнопку «Продолжить»':'Нажмите «Начать заново»',400,315);ctx.textAlign='left';}
   const target=aimPoint();
   const aim=weapons.attack?.row ?? facingForVector(target.x-player.x,target.y-player.y,2);
-  status.textContent=`${PROFILES[weapons.weapon].name} · ${DIRECTIONS[aim]} · ${weapons.attack?'атака':player.moving?'бег':'стойка'}${weapons.pending ? ' · смена на «'+PROFILES[weapons.pending].name+'» после атаки' : ''}`;
+  status.textContent=`${PROFILES[weapons.weapon].name} · ${DIRECTIONS[aim]} · ${weapons.attack?(weapons.attack.action==='offhand'?'атака второй руки':'основная атака'):player.moving?'бег':'стойка'}${weapons.pending ? ' · смена на «'+PROFILES[weapons.pending].name+'» после атаки' : ''}`;
   document.querySelector('#lab-stats').textContent = `Фаз удара: ${impacts} · Выстрелов: ${shots} · Устранено: ${kills}`;
   document.querySelectorAll('[data-weapon]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.weapon===weapons.weapon)));
 }
@@ -176,9 +222,40 @@ function tick(timestamp) {
   if(!paused)update(dt);
   draw();requestAnimationFrame(tick);
 }
-try {
-  const [mace,pistols,background,user,manager]=await Promise.all([
-    load(WEAPON_IMAGES.mace),load(WEAPON_IMAGES.pistols),load('/assets/sprite-study/flare-redraw-v2/scene-background.png'),load('/assets/sprite-user.png'),load('/assets/sprite-manager.png'),
-  ]);
-  images={mace,pistols,background,user,manager};requestAnimationFrame(tick);
-} catch(error){status.textContent=error.message;}
+// Only assets needed for the initial mace scene block startup. Other sprite
+// sheets load on demand, so a stalled optional file cannot hide the entire lab.
+async function boot() {
+  if (loading || images) return;
+  loading = true;
+  retryLoad.hidden = true;
+  const essential = {
+    mace: WEAPON_IMAGES.mace,
+    background: '/assets/sprite-study/flare-redraw-v2/scene-background.png',
+    user: '/assets/sprite-user.png',
+    manager: '/assets/sprite-manager.png',
+  };
+  const pending = new Set(Object.values(essential));
+  let active = true;
+  const progress = () => {
+    if (active) status.textContent = `Загрузка полигона: осталось ${pending.size} из ${Object.keys(essential).length} файлов…`;
+  };
+  progress();
+  loadMessage.textContent = '';
+  try {
+    const entries = await Promise.all(Object.entries(essential).map(async ([key,url]) => {
+      const image = await loadImage(url);
+      pending.delete(url); progress();
+      return [key,image];
+    }));
+    active = false;
+    images = Object.fromEntries(entries);
+    requestAnimationFrame(tick);
+  } catch(error) {
+    active = false;
+    status.textContent = 'Полигон не загрузился.';
+    loadMessage.textContent = `${error.message}. Проверьте соединение или блокировщики и попробуйте ещё раз.`;
+    retryLoad.hidden = false;
+  } finally { loading = false; }
+}
+retryLoad.addEventListener('click', boot);
+boot();
