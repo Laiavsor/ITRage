@@ -21,11 +21,12 @@ test('preview serves animation assets and rejects unrelated files', async t => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   t.after(() => child.kill());
-  await Promise.race([
+  const [startup] = await Promise.race([
     once(child.stdout, 'data'),
     once(child, 'exit').then(([code]) => { throw new Error(`preview server exited: ${code}`); }),
     new Promise((_, reject) => setTimeout(() => reject(new Error('preview server startup timeout')), 5000).unref()),
   ]);
+  assert.match(startup.toString(), new RegExp(`http://localhost:${port}/weapon-lab\\.html`));
   const base = `http://127.0.0.1:${port}`;
   let response = await fetch(base + '/');
   assert.equal(response.status, 200);
@@ -50,6 +51,16 @@ test('preview serves animation assets and rejects unrelated files', async t => {
   response = await fetch(base + '/assets/sprite-study/flare-mixed/andrew-mace-offhand-pistol.png', {method:'HEAD'});
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /image\/png/);
+  response = await fetch(base + '/assets/sprite-study/flare-runattack/andrew-mace-main-run.png', {method:'HEAD'});
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /image\/png/);
+  response = await fetch(base + '/assets/sprite-study/flare-sword/andrew-onehand-sword.png', {method:'HEAD'});
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /image\/png/);
+  for (const filename of ['andrew-onehand-rapier.png', 'andrew-sword-shield.png']) {
+    response = await fetch(base + '/assets/sprite-study/flare-sword/' + filename, {method:'HEAD'});
+    assert.equal(response.status, 200);
+  }
   response = await fetch(base + '/src/equipment-animation.js');
   assert.equal(response.status, 200);
   response = await fetch(base + '/.git/config');

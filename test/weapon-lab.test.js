@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DIRECTIONS, PROFILES, newWeaponState, requestWeapon, startAttack, advanceAttack, facingForVector, frameForState} from '../src/weapon-lab-core.js';
+import {DIRECTIONS, PROFILES, newWeaponState, requestWeapon, startAttack, advanceAttack, facingForVector, frameForState, runningAttackCell, runningAttackSource} from '../src/weapon-lab-core.js';
 
 test('eight screen aim directions map to the atlas rows without mirroring', () => {
   const vectors = [[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
@@ -72,4 +72,48 @@ test('mixed hands select distinct frames and events, and serialize safely', () =
   assert.equal(startAttack(state,1,0,'invalid'),false);
   requestWeapon(state,'pistols');
   assert.equal(startAttack(state,1,0,'offhand'),false);
+});
+
+
+test('moving attacks combine independent stride and action phases in the correct direction', () => {
+  for (const [weapon,action] of [['mace','main'],['pistols','main'],['sword','main'],['rapier','main'],['swordshield','main'],['mixed','main'],['mixed','offhand']]) {
+    const s=newWeaponState(weapon);
+    assert.equal(runningAttackCell(s,0),null);
+    assert.equal(startAttack(s,1,0,action),true); // East = row 2
+    for (let upper=0; upper<4; upper++) {
+      s.attack.elapsed=upper*.1;
+      for (let stride=0; stride<8; stride++) {
+        assert.deepEqual(runningAttackCell(s,(stride+.01)*.067), {column:(upper%2)*8+stride,row:4+Math.floor(upper/2)});
+      }
+    }
+    assert.deepEqual(runningAttackCell(s,8.01*.067),runningAttackCell(s,.01*.067));
+  }
+});
+
+
+test('skill is an explicit placeholder gesture with one visual event, not attack damage', () => {
+  for (const weapon of ['mace','pistols','mixed','sword','rapier','swordshield']) {
+    const s=newWeaponState(weapon);
+    assert.equal(startAttack(s,1,0,'skill'),true);
+    assert.equal(s.attack.action,'skill');
+    assert.equal(frameForState(s,false,0),12);
+    assert.equal(runningAttackSource(s),'main');
+    const events=advanceAttack(s,1);
+    assert.deepEqual(events.map(x=>x.type),['skill']);
+    assert.equal(events[0].weapon,weapon);
+    assert.equal(s.attack,null);
+  }
+});
+test('mixed skill reuses the two existing hand actions sequentially on foot and on the run', () => {
+  const s=newWeaponState('mixed'); startAttack(s,1,0,'skill');
+  assert.equal(frameForState(s,false,0),12);
+  assert.equal(runningAttackSource(s),'main');
+  advanceAttack(s,.4);
+  assert.equal(frameForState(s,false,0),16);
+  assert.equal(runningAttackSource(s),'offhand');
+  assert.deepEqual(runningAttackCell(s,0),{column:0,row:4});
+  requestWeapon(s,'sword');
+  assert.equal(s.weapon,'mixed');
+  advanceAttack(s,.4);
+  assert.equal(s.weapon,'sword');
 });

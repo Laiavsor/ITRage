@@ -1,4 +1,4 @@
-import {DIRECTIONS, PROFILES, newWeaponState, requestWeapon, startAttack, advanceAttack, facingForVector, frameForState} from './weapon-lab-core.js';
+import {DIRECTIONS, PROFILES, newWeaponState, requestWeapon, startAttack, advanceAttack, facingForVector, frameForState, runningAttackCell, runningAttackSource} from './weapon-lab-core.js';
 import {lookupAndrewPrototype} from './equipment-animation.js';
 import {loadImage} from './image-loader.js';
 
@@ -10,7 +10,10 @@ const pauseButton = document.querySelector('#pause-lab');
 // category. Unsupported combinations remain "not-rendered" in the catalog.
 const mace = {kind:'one',category:'blunt',visual:'mace'};
 const pistol = {kind:'one',category:'ranged',visual:'eightport'};
-const specimens = {mace:[mace,null], pistols:[pistol,pistol], mixed:[mace,pistol]};
+const sword = {kind:'one',category:'slashing',visual:'sword'};
+const rapier = {kind:'one',category:'piercing',visual:'rapier'};
+const shield = {kind:'shield',visual:'shield'};
+const specimens = {mace:[mace,null], pistols:[pistol,pistol], mixed:[mace,pistol], sword:[sword,null], rapier:[rapier,null], swordshield:[sword,shield]};
 const WEAPON_IMAGES = Object.fromEntries(Object.entries(specimens).map(([id,args]) => {
   const result=lookupAndrewPrototype(...args);
   if(result.status !== 'prototype' || result.art.id !== id) throw new Error(`Missing prototype: ${id}`);
@@ -18,11 +21,31 @@ const WEAPON_IMAGES = Object.fromEntries(Object.entries(specimens).map(([id,args
 }));
 const loadMessage = document.querySelector('#load-message');
 const retryLoad = document.querySelector('#retry-load');
+const runMessage = document.querySelector('#run-load-message');
+const runArt = {mace: {}, pistols: {}, mixed: {}, sword: {}, rapier: {}, swordshield: {}};
+const runLoading = {};
+const runActions = {mace:['main'], pistols:['main'], mixed:['main','offhand'], sword:['main'], rapier:['main'], swordshield:['main']};
+async function warmRunArt(id) {
+  if (!runActions[id] || runLoading[id]) return;
+  const missing = runActions[id].filter(action => !runArt[id][action]);
+  if (!missing.length) { runMessage.textContent = ''; return; }
+  runLoading[id] = true;
+  runMessage.textContent = 'Загружаются анимации атаки в движении…';
+  try {
+    await Promise.all(missing.map(async action => {
+      const image = await loadImage(`/assets/sprite-study/flare-runattack/andrew-${id}-${action}-run.png`);
+      runArt[id][action] = image;
+    }));
+    if (weapons.weapon === id || weapons.pending === id) runMessage.textContent = '';
+  } catch(error) {
+    if (weapons.weapon === id || weapons.pending === id) runMessage.textContent = `Не загружена атака в движении: ${error.message}. Выберите оружие ещё раз для повтора.`;
+  } finally { delete runLoading[id]; }
+}
 let images;
 let loading = false;
 let selectionVersion = 0;
 let weapons = newWeaponState();
-let player, enemies, bullets, effects, kills, impacts, shots, time, last, paused;
+let player, enemies, bullets, effects, kills, impacts, shots, skills, time, last, paused;
 const holding = {main:false,offhand:false};
 const keys = new Set();
 const mouse = {x: 610, y: 310};
@@ -31,9 +54,9 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const distance = (a, b) => Math.hypot(a.x-b.x, a.y-b.y);
 function reset() {
   weapons = newWeaponState(weapons.weapon);
-  player = {x:400, y:350, hp:100, inv:0};
+  player = {x:400, y:350, hp:100, inv:0, strideTime:0};
   enemies = enemySpawns.map(([x,y], i) => ({x, y, hp:60, attack:0, dead:0, kind:i===1?'manager':'user'}));
-  bullets = []; effects = []; kills = 0; impacts = 0; shots = 0; time = 0; last = null; keys.clear();
+  bullets = []; effects = []; kills = 0; impacts = 0; shots = 0; skills = 0; time = 0; last = null; keys.clear();
   holding.main = false; holding.offhand = false; paused = false; pauseButton.textContent = 'Пауза'; pauseButton.setAttribute('aria-pressed','false');
 }
 reset();
@@ -60,6 +83,7 @@ async function selectWeapon(id) {
   if (version !== selectionVersion) return;
   loadMessage.textContent = '';
   requestWeapon(weapons,id);
+  warmRunArt(id);
 }
 document.querySelectorAll('[data-weapon]').forEach(button => button.addEventListener('click', () => selectWeapon(button.dataset.weapon)));
 document.querySelector('#pause-lab').addEventListener('click', () => setPause(!paused));
@@ -91,12 +115,18 @@ window.addEventListener('mouseup', e => {
 });
 window.addEventListener('keydown', e => {
   const key=e.key.toLowerCase();
-  if (['w','a','s','d','1','2','3','escape'].includes(key)) e.preventDefault();
+  if (['w','a','s','d','q','1','2','3','4','5','6','escape'].includes(key)) e.preventDefault();
   if (key==='escape' && !e.repeat) {setPause(!paused);return;}
   if (paused) return;
   if (key==='1'&&!e.repeat) selectWeapon('mace');
   if (key==='2'&&!e.repeat) selectWeapon('pistols');
   if (key==='3'&&!e.repeat) selectWeapon('mixed');
+  if (key==='4'&&!e.repeat) selectWeapon('sword');
+  if (key==='5'&&!e.repeat) selectWeapon('rapier');
+  if (key==='6'&&!e.repeat) selectWeapon('swordshield');
+  if (key==='q'&&!e.repeat && images && player.hp>0) {
+    const target=aimPoint(); startAttack(weapons,target.x-player.x,target.y-player.y,'skill');
+  }
   keys.add(key);
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
@@ -121,7 +151,11 @@ function aimPoint() {
   return mouse;
 }
 function perform(event) {
-  if (event.type==='melee') {
+  if (event.type==='skill') {
+    // Visual timing probe only, not a hero ability or a damage event.
+    skills++;
+    effects.push({type:'skill',x:player.x+event.dx*48,y:player.y+event.dy*48,life:.32});
+  } else if (event.type==='melee') {
     impacts++;
     effects.push({type:'swing',x:player.x,y:player.y,dx:event.dx,dy:event.dy,life:.17});
     for (const enemy of enemies) {
@@ -144,7 +178,7 @@ function update(dt) {
   let dx=(keys.has('d')?1:0)-(keys.has('a')?1:0);
   let dy=(keys.has('s')?1:0)-(keys.has('w')?1:0);
   const len=Math.hypot(dx,dy);player.moving=len>0;
-  if (len) {player.x=clamp(player.x+dx/len*150*dt,35,765);player.y=clamp(player.y+dy/len*150*dt,90,560);}
+  if (len) {player.strideTime += dt;player.x=clamp(player.x+dx/len*150*dt,35,765);player.y=clamp(player.y+dy/len*150*dt,90,560);}
   for (const event of advanceAttack(weapons,dt)) perform(event);
   if (!weapons.attack) {
     const target=aimPoint();
@@ -181,10 +215,12 @@ function drawPlayer() {
   ctx.fillStyle='rgba(0,0,0,.62)';ctx.beginPath();ctx.ellipse(player.x,player.y,21,7,0,0,Math.PI*2);ctx.fill();
   const target=aimPoint();
   const row=weapons.attack?.row ?? facingForVector(target.x-player.x,target.y-player.y,2);
-  const frame=frameForState(weapons,player.moving,time);
+  const frame=frameForState(weapons,player.moving,player.moving ? player.strideTime : time);
   const id=weapons.attack?.weapon ?? weapons.weapon;
+  const combined=player.moving && weapons.attack ? runArt[id][runningAttackSource(weapons)] : null;
+  const cell=combined ? runningAttackCell(weapons,player.strideTime) : null;
   ctx.save();if(player.inv>0&&Math.floor(player.inv*12)%2)ctx.globalAlpha=.55;
-  ctx.drawImage(images[id],frame*192,row*192,192,192,player.x-96,player.y-159,192,192);ctx.restore();
+  ctx.drawImage(combined || images[id],(cell?.column ?? frame)*192,(cell?.row ?? row)*192,192,192,player.x-96,player.y-159,192,192);ctx.restore();
 }
 function drawEffects() {
   for (const bullet of bullets) {ctx.fillStyle='#f2d69b';ctx.beginPath();ctx.arc(bullet.x,bullet.y-42,3,0,2*Math.PI);ctx.fill();}
@@ -193,6 +229,8 @@ function drawEffects() {
     if(e.type==='swing') {
       ctx.strokeStyle='#efc48c';ctx.lineWidth=4;const angle=Math.atan2(e.dy,e.dx);
       ctx.beginPath();ctx.ellipse(e.x,e.y-36,58,30,0,angle-.55,angle+.55);ctx.stroke();
+    } else if(e.type==='skill') {
+      ctx.strokeStyle='#8bf4ca';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y-40,22,0,Math.PI*2);ctx.stroke();
     } else {
       ctx.fillStyle=e.type==='hurt'?'#f06850':'#f4cf94';ctx.beginPath();ctx.arc(e.x,e.y-42,e.type==='impact'?7:5,0,2*Math.PI);ctx.fill();
     }
@@ -212,8 +250,8 @@ function draw() {
   if(paused||player.hp<=0){ctx.fillStyle='rgba(10,12,11,.72)';ctx.fillRect(0,0,800,600);ctx.fillStyle='#f2dfc1';ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillText(paused?'ПАУЗА':'МОТИВАЦИЯ ИСЧЕРПАНА',400,285);ctx.font='14px system-ui';ctx.fillText(paused?'Нажмите Esc или кнопку «Продолжить»':'Нажмите «Начать заново»',400,315);ctx.textAlign='left';}
   const target=aimPoint();
   const aim=weapons.attack?.row ?? facingForVector(target.x-player.x,target.y-player.y,2);
-  status.textContent=`${PROFILES[weapons.weapon].name} · ${DIRECTIONS[aim]} · ${weapons.attack?(weapons.attack.action==='offhand'?'атака второй руки':'основная атака'):player.moving?'бег':'стойка'}${weapons.pending ? ' · смена на «'+PROFILES[weapons.pending].name+'» после атаки' : ''}`;
-  document.querySelector('#lab-stats').textContent = `Фаз удара: ${impacts} · Выстрелов: ${shots} · Устранено: ${kills}`;
+  status.textContent=`${PROFILES[weapons.weapon].name} · ${DIRECTIONS[aim]} · ${weapons.attack?(weapons.attack.action==='offhand'?'атака второй руки':weapons.attack.action==='skill'?'жест навыка':'основная атака'):player.moving?'бег':'стойка'}${weapons.pending ? ' · смена на «'+PROFILES[weapons.pending].name+'» после атаки' : ''}`;
+  document.querySelector('#lab-stats').textContent = `Фаз удара: ${impacts} · Выстрелов: ${shots} · Жестов навыка: ${skills} · Устранено: ${kills}`;
   document.querySelectorAll('[data-weapon]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.weapon===weapons.weapon)));
 }
 function tick(timestamp) {
@@ -249,6 +287,7 @@ async function boot() {
     }));
     active = false;
     images = Object.fromEntries(entries);
+    warmRunArt(weapons.weapon);
     requestAnimationFrame(tick);
   } catch(error) {
     active = false;

@@ -21,6 +21,7 @@
    <canvas id="arena" width="800" height="600" tabindex="0" aria-label="Боевой полигон Эндрю"></canvas>
    <p id="status" class="status" role="status">Загрузка полигона…</p>
    <p id="load-message" class="caption" role="status"></p>
+   <p id="run-load-message" class="caption" role="status"></p>
    <button id="retry-load" type="button" hidden>Повторить загрузку</button>
    <noscript><p>Для полигона нужен включённый JavaScript.</p></noscript><p id="lab-stats" class="caption"></p>
  </div><aside>
@@ -28,9 +29,12 @@
     <button type="button" data-weapon="mace" aria-pressed="true">1 &nbsp; Булава</button>
     <button type="button" data-weapon="pistols" aria-pressed="false">2 &nbsp; Парные пистолеты</button>
     <button type="button" data-weapon="mixed" aria-pressed="false">3 &nbsp; Булава + пистолет</button>
+    <button type="button" data-weapon="sword" aria-pressed="false">4 &nbsp; Одноручный меч</button>
+    <button type="button" data-weapon="rapier" aria-pressed="false">5 &nbsp; Рапира</button>
+    <button type="button" data-weapon="swordshield" aria-pressed="false">6 &nbsp; Меч + щит</button>
    </div><p class="caption">Во время атаки смена оружия выполняется после её завершения.</p></section>
-   <section><h2>Управление</h2><p class="caption"><span class="key">W A S D</span> движение<br><span class="key">мышь</span> прицел<br><span class="key">ЛКМ</span> основная атака<br><span class="key">ПКМ</span> атака второй рукой (вариант 3)<br><span class="key">1 / 2 / 3</span> смена оружия<br><span class="key">Esc</span> пауза</p><button id="pause-lab" type="button" aria-pressed="false">Пауза</button></section>
-   <section><h2>Что проверяется</h2><p class="caption">Булава наносит урон в фазе удара. Парные пистолеты стреляют одной общей атакой; в варианте с булавой пистолет во второй руке активируется отдельно. Одновременные действия пока не поддерживаются. Прицел на силуэте врага направлен к его позиции на земле. Направление фиксируется на время атаки; снаряды не самонаводятся.</p><button id="reset-lab" type="button">Начать заново</button></section>
+   <section><h2>Управление</h2><p class="caption"><span class="key">W A S D</span> движение<br><span class="key">мышь</span> прицел<br><span class="key">ЛКМ</span> основная атака<br><span class="key">ПКМ</span> атака второй рукой (вариант 3)<br><span class="key">Q</span> пробный жест навыка<br><span class="key">1 / 2 / 3 / 4 / 5 / 6</span> смена оружия<br><span class="key">Esc</span> пауза</p><button id="pause-lab" type="button" aria-pressed="false">Пауза</button></section>
+   <section><h2>Что проверяется</h2><p class="caption">Булава наносит урон в фазе удара. Парные пистолеты стреляют одной общей атакой; в варианте с булавой пистолет во второй руке активируется отдельно. Жест навыка пока повторяет имеющиеся действия и показывает временный эффект, не способность героя. Одновременные действия пока не поддерживаются. Прицел на силуэте врага направлен к его позиции на земле. Направление фиксируется на время атаки; снаряды не самонаводятся.</p><button id="reset-lab" type="button">Начать заново</button></section>
  </aside></div>
  <p class="caption">Это ранние кадры: ещё нужно проверить хват, оружейные перекрытия, качество переходов и остальные действия. Основа персонажа — <a href="https://github.com/flareteam/flare-game">FLARE Game</a>, CC BY-SA 3.0.</p>
 </main><script type="module" src="/src/weapon-lab.js"></script></body></html>
