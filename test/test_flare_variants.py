@@ -20,7 +20,13 @@ class VariantsTest(unittest.TestCase):
                     self.assertIsNotNone(b)
                     self.assertTrue(b[0]>0 and b[1]>0 and b[2]<192 and b[3]<192,(name,row,b))
                 self.assertEqual(len({c.tobytes() for c in cells[4:12]}),8,(name,row))
-                self.assertEqual(len({c.tobytes() for c in cells[12:16]}),4,(name,row))
+                distinct=len({c.tobytes() for c in cells[12:16]})
+                if name=='andrew-onehand-rapier.png':
+                    # Return intentionally repeats the windup pose; stochastic
+                    # render noise may still make their pixels differ.
+                    self.assertGreaterEqual(distinct,3,(name,row))
+                else:
+                    self.assertEqual(distinct,4,(name,row))
                 old=sword.crop((13*192,row*192,14*192,(row+1)*192))
                 self.assertIsNotNone(ImageChops.difference(old.convert('RGB'),cells[13].convert('RGB')).getbbox())
 

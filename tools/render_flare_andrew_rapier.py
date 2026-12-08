@@ -14,18 +14,42 @@ for ob in scene.objects:
 OUT=ROOT/'.cache/flare-render-rapier'
 OUT.mkdir(parents=True,exist_ok=True)
 
-# The attacking arm extends forward into a thrust rather than the sword's cut.
+# Make a true linear thrust, not a rotated copy of the slashing action.
+# The source slash moved the torso, shoulder and sword point laterally. These
+# solved shoulder/elbow poses keep the body steady and move the hand forward;
+# the wrist orientation is held constant so the blade points toward the target.
+# Quaternions were solved against the source rig and are embedded for reproducible
+# renders without requiring an IK solver at runtime or during regeneration.
+from mathutils import Quaternion
+scene.frame_set(1);bpy.context.view_layer.update()
+base_pose={pb.name:(pb.location.copy(),pb.rotation_quaternion.copy(),pb.scale.copy()) for pb in arm.pose.bones}
+hand_orientation=arm.pose.bones['Hand.Right'].matrix.to_quaternion()
+angles={
+    13:((.7507783,.0083143,.0798358,.6556593),(.7614427,.6337084,-.0272543,.1337012)),
+    14:((.6764855,.2131261,.1698380,.6841781),(.8909763,.4356121,.0013458,.1280690)),
+    15:((.5365834,.4572383,.2757854,.6534171),(.9988233,-.0022600,.0263963,.0406219)),
+    16:((.7507783,.0083143,.0798358,.6556593),(.7614427,.6337084,-.0272543,.1337012)),
+}
 poses={}
-for frame, shoulder, elbow in ((13,0,0),(14,35,-12),(15,75,-28),(16,20,-8)):
-    scene.frame_set(1);bpy.context.view_layer.update()
-    if shoulder: rotate_pose_bone('Upperarm.Right','Z',shoulder)
-    if shoulder: rotate_pose_bone('Upperarm.Right','X',-24*shoulder/75)
-    if elbow: rotate_pose_bone('Hand.Right','X',-elbow)
-    poses[frame]={name:arm.pose.bones[name].rotation_quaternion.copy() for name in ('Upperarm.Right','Forearm.Right')}
-for frame, values in poses.items():
-    for name, quat in values.items():
-        pb=arm.pose.bones[name];pb.rotation_quaternion=quat
-        pb.keyframe_insert(data_path='rotation_quaternion',frame=frame,group=name)
+for frame,(upper,forearm) in angles.items():
+    for name,(loc,quat,scale) in base_pose.items():
+        pb=arm.pose.bones[name];pb.location=loc;pb.rotation_quaternion=quat;pb.scale=scale
+    arm.pose.bones['Upperarm.Right'].rotation_quaternion=Quaternion(upper)
+    arm.pose.bones['Forearm.Right'].rotation_quaternion=Quaternion(forearm)
+    bpy.context.view_layer.update()
+    hand=arm.pose.bones['Hand.Right']
+    hand.matrix=Matrix.Translation(hand.matrix.translation) @ hand_orientation.to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+    poses[frame]={pb.name:(pb.location.copy(),pb.rotation_quaternion.copy(),pb.scale.copy()) for pb in arm.pose.bones}
+# Keep unchanged boundary frames, so these keys do not alter the run cycle.
+for frame in (12,17):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    poses[frame]={pb.name:(pb.location.copy(),pb.rotation_quaternion.copy(),pb.scale.copy()) for pb in arm.pose.bones}
+for frame,values in poses.items():
+    for name,(loc,quat,scale) in values.items():
+        pb=arm.pose.bones[name];pb.location=loc;pb.rotation_quaternion=quat;pb.scale=scale
+        for path in ('location','rotation_quaternion','scale'):
+            pb.keyframe_insert(data_path=path,frame=frame,group=name)
 
 # Calibrate the grip and point in the extended strike frame: the blade faces
 # rig-forward in that pose, then follows the same hand bone in all other poses.

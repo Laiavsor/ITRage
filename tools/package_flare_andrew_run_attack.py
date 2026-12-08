@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Pack run/action combinations into browser-friendly 3072×3072 atlases."""
+import argparse
 from pathlib import Path
 from PIL import Image
 
@@ -11,8 +12,13 @@ ACTIONS = {'mace': ('main',), 'pistols': ('main',), 'mixed': ('main', 'offhand')
 
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--profile', choices=tuple(ACTIONS), help='pack only one profile')
+    args=parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     for profile, actions in ACTIONS.items():
+        if args.profile and args.profile!=profile:
+            continue
         for action in actions:
             atlas = Image.new('RGBA', (CELL*16, CELL*16))
             for direction in range(8):

@@ -63,6 +63,15 @@ test('preview serves animation assets and rejects unrelated files', async t => {
   }
   response = await fetch(base + '/src/equipment-animation.js');
   assert.equal(response.status, 200);
+  response = await fetch(base + '/modular-lab.html');
+  assert.equal(response.status, 200);
+  response = await fetch(base + '/assets/sprite-study/andrew-modular/sockets.json');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /application\/json/);
+  const sockets=await response.json();
+  assert.equal(sockets.base.length,8);
+  response = await fetch(base + '/assets/sprite-study/andrew-modular/andrew-base-body.png', {method:'HEAD'});
+  assert.equal(response.status, 200);
   response = await fetch(base + '/.git/config');
   assert.equal(response.status, 404);
 });
