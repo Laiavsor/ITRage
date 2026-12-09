@@ -42,3 +42,31 @@ test('catalog accepts any compatible item without requiring another body sheet',
   assert.throws(()=>validateSwordCatalog({...manifest,items:[{...item('steel'),sprite:'../bad.png'}]}));
   assert.throws(()=>validateSwordCatalog({...manifest,category:'two-handed'}));
 });
+
+
+test('piercing catalog is a distinct compatible profile',()=>{
+  const rapier={id:'silver',name:'рапира',sprite:'rapier-silver.png',grip:[64,180],referenceWidth:8,referenceLength:148};
+  const manifest={category:'one-handed-piercing',items:[rapier]};
+  assert.equal(validateSwordCatalog(manifest,'one-handed-piercing').length,1);
+  assert.throws(()=>validateSwordCatalog(manifest));
+  assert.throws(()=>validateSwordCatalog({...manifest,items:[{...rapier,sprite:'sword-steel.png'}]},'one-handed-piercing'));
+  assert.throws(()=>validateSwordCatalog({...manifest,category:'other'},'other'));
+});
+
+test('two item layers choose front per pixel and preserve transparency', async ()=>{
+  const {mergeItemLayers}=await import('../src/modular-sword-core.js');
+  const first=swordBasis({origin:[0,0,7],tip:[0,10,7],left:[-1,0,7],right:[1,0,7]});
+  const second=swordBasis({origin:[0,0,8],tip:[0,10,8],left:[-1,0,8],right:[1,0,8]});
+  const red=new Uint8ClampedArray([255,0,0,128]),blue=new Uint8ClampedArray([0,0,255,255]);
+  assert.deepEqual([...mergeItemLayers(red,blue,first,second,1,1)],[128,0,127,255]);
+  assert.deepEqual([...mergeItemLayers(red,blue,second,first,1,1)],[0,0,255,255]);
+  assert.throws(()=>mergeItemLayers(red,new Uint8ClampedArray(0),first,second,1,1));
+});
+
+test('other one-handed item catalogs are category-specific',()=>{
+  for (const [category,prefix] of [['blunt','mace'],['ranged','pistol'],['casting','focus']]) {
+    const item={id:'plain',name:'test',sprite:`${prefix}-plain.png`,grip:[64,180],referenceWidth:18,referenceLength:148};
+    assert.equal(validateSwordCatalog({category:`one-handed-${category}`,items:[item]},`one-handed-${category}`).length,1);
+    assert.throws(()=>validateSwordCatalog({category:`one-handed-${category}`,items:[{...item,sprite:'sword-steel.png'}]},`one-handed-${category}`));
+  }
+});

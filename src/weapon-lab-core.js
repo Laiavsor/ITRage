@@ -4,6 +4,8 @@ const mainSkill = () => ({duration:.4, actionFrames:[12,13,14,15], sources:['mai
 export const PROFILES = Object.freeze({
   mace: {name:'Булава', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
   sword: {name:'Одноручный меч', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
+  pistol: {name:'Пистолет', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'shot',hand:'right'}], skill:mainSkill()},
+  casting: {name:'Фокус', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'cast',hand:'right'}], skill:mainSkill()},
   rapier: {name:'Рапира', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
   swordshield: {name:'Меч + щит', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
   pistols: {name:'Парные пистолеты', duration:.4, actionFrames:[12,13,14,15], events:[{time:.10,type:'shot',hand:'right'},{time:.30,type:'shot',hand:'left'}], skill:mainSkill()},

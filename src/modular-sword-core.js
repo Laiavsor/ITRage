@@ -5,12 +5,13 @@ export const DEPTH_SCALE = 4096;
 export const ITEM_ANCHOR = Object.freeze({x:64,y:180,width:18,length:148});
 
 // Inventory data contains item art and grip geometry, never body animations.
-export function validateSwordCatalog(data) {
-  if(data?.category!=='one-handed-slashing'||!Array.isArray(data.items)||!data.items.length)throw new Error('пустой каталог мечей');
+export function validateSwordCatalog(data, category = 'one-handed-slashing') {
+  const spritePattern = {'one-handed-slashing': /^sword-[a-z-]+\.png$/, 'one-handed-piercing': /^rapier-[a-z-]+\.png$/, 'shield': /^shield-[a-z-]+\.png$/, 'one-handed-blunt': /^mace-[a-z-]+\.png$/, 'one-handed-ranged': /^pistol-[a-z-]+\.png$/, 'one-handed-casting': /^focus-[a-z-]+\.png$/}[category];
+  if(!spritePattern||data?.category!==category||!Array.isArray(data.items)||!data.items.length)throw new Error('пустой или неподдерживаемый каталог оружия');
   const ids=new Set();
   for(const item of data.items) {
     if(!item || !/^[a-z-]+$/.test(item.id) || ids.has(item.id) ||
-       !/^sword-[a-z-]+\.png$/.test(item.sprite) || typeof item.name!=='string' || !item.name.trim() ||
+       !spritePattern.test(item.sprite) || typeof item.name!=='string' || !item.name.trim() ||
        !Array.isArray(item.grip) || item.grip.length!==2 || !item.grip.every(Number.isFinite) ||
        !Number.isFinite(item.referenceWidth) || item.referenceWidth<=0 ||
        !Number.isFinite(item.referenceLength) || item.referenceLength<=0) throw new Error('некорректный предмет в каталоге');
@@ -67,4 +68,23 @@ export function runCell(attackElapsed,gaitTime,duration=.4) {
   const upper=Math.min(3,Math.floor((attackElapsed+1e-10)/duration*4));
   const stride=Math.floor(Math.max(0,gaitTime)/.067)%8;
   return upper*8+stride;
+}
+
+// Order two independently projected item layers by their per-pixel depth.
+// Body occlusion must already have been applied to both layers. This is still
+// an approximation to two flat planes, not a replacement for 3D geometry.
+export function mergeItemLayers(first, second, firstBasis, secondBasis, width, height) {
+  if (first.length!==second.length || first.length!==width*height*4) throw new RangeError('Mismatched image dimensions');
+  const result=new Uint8ClampedArray(first.length);
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const i=(y*width+x)*4;
+    let front=first,back=second;
+    if(socketDepthAt(secondBasis,x+.5,y+.5)<socketDepthAt(firstBasis,x+.5,y+.5)) {front=second;back=first;}
+    const a=front[i+3]/255,b=back[i+3]/255,alpha=a+b*(1-a);
+    if(alpha) {
+      for(let c=0;c<3;c++) result[i+c]=(front[i+c]*a+back[i+c]*b*(1-a))/alpha;
+      result[i+3]=alpha*255;
+    }
+  }
+  return result;
 }

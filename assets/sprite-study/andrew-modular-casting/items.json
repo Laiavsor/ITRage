@@ -1,0 +1,27 @@
+{
+  "category": "one-handed-casting",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Фокус · учебный",
+      "sprite": "focus-plain.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 18,
+      "referenceLength": 148
+    },
+    {
+      "id": "tech",
+      "name": "Фокус · техно",
+      "sprite": "focus-tech.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 18,
+      "referenceLength": 148
+    }
+  ]
+}

@@ -2,11 +2,14 @@
 """Pack the body-only color/depth sheets and shared sword socket data."""
 from pathlib import Path
 import json
+import os
 from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[1]
-SOURCE=ROOT/'.cache/andrew-modular-render'
-OUT=ROOT/'assets/sprite-study/andrew-modular'
+PROFILE=os.environ.get('ANDREW_PROFILE','slashing')
+if PROFILE not in ('slashing','piercing','swordshield','blunt','ranged','casting','piercingshield','bluntshield','rangedshield','castingshield'): raise ValueError(f'Unknown profile: {PROFILE}')
+SOURCE=ROOT/('.cache/andrew-modular-render'+('-'+PROFILE if PROFILE!='slashing' else ''))
+OUT=ROOT/('assets/sprite-study/andrew-modular'+('-'+PROFILE if PROFILE!='slashing' else ''))
 CELL=192
 
 

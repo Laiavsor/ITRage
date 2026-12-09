@@ -1,0 +1,27 @@
+{
+  "category": "shield",
+  "items": [
+    {
+      "id": "bronze",
+      "name": "Бронзовый щит",
+      "sprite": "shield-bronze.png",
+      "grip": [
+        64,
+        96
+      ],
+      "referenceWidth": 100,
+      "referenceLength": 74
+    },
+    {
+      "id": "tech",
+      "name": "Технощит",
+      "sprite": "shield-tech.png",
+      "grip": [
+        64,
+        96
+      ],
+      "referenceWidth": 100,
+      "referenceLength": 74
+    }
+  ]
+}

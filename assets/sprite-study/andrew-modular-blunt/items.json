@@ -1,0 +1,27 @@
+{
+  "category": "one-handed-blunt",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Дробящее · учебный",
+      "sprite": "mace-plain.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 18,
+      "referenceLength": 148
+    },
+    {
+      "id": "tech",
+      "name": "Дробящее · техно",
+      "sprite": "mace-tech.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 18,
+      "referenceLength": 148
+    }
+  ]
+}

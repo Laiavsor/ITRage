@@ -1,0 +1,27 @@
+{
+  "category": "one-handed-piercing",
+  "items": [
+    {
+      "id": "silver",
+      "name": "Учебная рапира",
+      "sprite": "rapier-silver.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 8,
+      "referenceLength": 148
+    },
+    {
+      "id": "tech",
+      "name": "Технорапира",
+      "sprite": "rapier-tech.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 8,
+      "referenceLength": 148
+    }
+  ]
+}
