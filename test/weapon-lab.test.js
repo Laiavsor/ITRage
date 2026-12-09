@@ -117,3 +117,33 @@ test('mixed skill reuses the two existing hand actions sequentially on foot and 
   advanceAttack(s,.4);
   assert.equal(s.weapon,'sword');
 });
+
+test('all two-handed and asymmetric mixed profiles drive valid timelines', () => {
+  for (const two of ['twopiercing','twoslashing','twoblunt','tworangedlight','tworangedheavy','twocasting']) {
+    const s = newWeaponState(two);
+    assert.equal(startAttack(s, 1, 0, 'main'), true);
+    assert.equal(advanceAttack(s, 1).length, 1);
+    assert.equal(startAttack(s, 1, 0, 'offhand'), false);
+  }
+  const cats = ['blunt','piercing','casting','ranged','slashing'];
+  for (const m of cats) for (const o of cats) {
+    if (m === o || (m === 'blunt' && o === 'ranged')) continue;
+    const s = newWeaponState(`mix-${m}-${o}`);
+    assert.equal(startAttack(s, 0, 1, 'offhand'), true);
+    assert.equal(runningAttackSource(s), 'offhand');
+    assert.equal(advanceAttack(s, .4).length, 1);
+    assert.equal(startAttack(s, 0, 1, 'skill'), true);
+    assert.equal(advanceAttack(s, .8).length, 1);
+  }
+});
+
+test('paired category variants coordinate both hands under one action',()=>{
+  for(const name of ['pair-blunt','pair-piercing','pair-casting','pair-slashing']) {
+    const state=newWeaponState(name);
+    assert.ok(startAttack(state,1,0));
+    const first=advanceAttack(state,.11),second=advanceAttack(state,.20);
+    assert.equal(first.length,1);assert.equal(first[0].hand,'right');
+    assert.equal(second.length,1);assert.equal(second[0].hand,'left');
+    assert.equal(startAttack(state,1,0,'offhand'),false);
+  }
+});

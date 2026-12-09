@@ -7,7 +7,7 @@ from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[1]
 PROFILE=os.environ.get('ANDREW_PROFILE','slashing')
-if PROFILE not in ('slashing','piercing','swordshield','blunt','ranged','casting','piercingshield','bluntshield','rangedshield','castingshield'): raise ValueError(f'Unknown profile: {PROFILE}')
+if PROFILE not in ('slashing','piercing','swordshield','blunt','ranged','casting','piercingshield','bluntshield','rangedshield','castingshield','pairranged','pairblunt','pairpiercing','paircasting','pairslashing'): raise ValueError(f'Unknown profile: {PROFILE}')
 SOURCE=ROOT/('.cache/andrew-modular-render'+('-'+PROFILE if PROFILE!='slashing' else ''))
 OUT=ROOT/('assets/sprite-study/andrew-modular'+('-'+PROFILE if PROFILE!='slashing' else ''))
 CELL=192

@@ -1,0 +1,27 @@
+{
+  "category": "two-handed-slashing",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Двуручник · стальной",
+      "sprite": "greatsword-plain.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 22,
+      "referenceLength": 160
+    },
+    {
+      "id": "tech",
+      "name": "Двуручник · из видеокарт",
+      "sprite": "greatsword-tech.png",
+      "grip": [
+        64,
+        180
+      ],
+      "referenceWidth": 22,
+      "referenceLength": 160
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "category": "two-handed-ranged-light",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Карабин · учебный",
+      "sprite": "carbine-plain.png",
+      "grip": [
+        64,
+        185
+      ],
+      "referenceWidth": 22,
+      "referenceLength": 150
+    },
+    {
+      "id": "tech",
+      "name": "Карабин · техно-помповый",
+      "sprite": "carbine-tech.png",
+      "grip": [
+        64,
+        185
+      ],
+      "referenceWidth": 22,
+      "referenceLength": 150
+    }
+  ]
+}

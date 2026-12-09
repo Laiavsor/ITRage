@@ -70,3 +70,11 @@ test('other one-handed item catalogs are category-specific',()=>{
     assert.throws(()=>validateSwordCatalog({category:`one-handed-${category}`,items:[{...item,sprite:'sword-steel.png'}]},`one-handed-${category}`));
   }
 });
+
+test('two-handed item catalogs are category-specific',()=>{
+  for (const [category,prefix] of [['piercing','spear'],['slashing','greatsword'],['blunt','maul'],['ranged-light','carbine'],['ranged-heavy','heavygun'],['casting','staff']]) {
+    const item={id:'plain',name:'test',sprite:`${prefix}-plain.png`,grip:[64,180],referenceWidth:22,referenceLength:160};
+    assert.equal(validateSwordCatalog({category:`two-handed-${category}`,items:[item]},`two-handed-${category}`).length,1);
+    assert.throws(()=>validateSwordCatalog({category:`two-handed-${category}`,items:[{...item,sprite:'sword-steel.png'}]},`two-handed-${category}`));
+  }
+});

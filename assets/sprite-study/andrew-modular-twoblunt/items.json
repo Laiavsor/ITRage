@@ -1,0 +1,27 @@
+{
+  "category": "two-handed-blunt",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Молот · тяжёлый",
+      "sprite": "maul-plain.png",
+      "grip": [
+        64,
+        140
+      ],
+      "referenceWidth": 22,
+      "referenceLength": 115
+    },
+    {
+      "id": "tech",
+      "name": "Молот · киберкувалда",
+      "sprite": "maul-tech.png",
+      "grip": [
+        64,
+        140
+      ],
+      "referenceWidth": 22,
+      "referenceLength": 115
+    }
+  ]
+}

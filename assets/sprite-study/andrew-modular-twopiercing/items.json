@@ -1,0 +1,27 @@
+{
+  "category": "two-handed-piercing",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Копьё · стальное",
+      "sprite": "spear-plain.png",
+      "grip": [
+        64,
+        195
+      ],
+      "referenceWidth": 18,
+      "referenceLength": 170
+    },
+    {
+      "id": "tech",
+      "name": "Копьё · энергопика",
+      "sprite": "spear-tech.png",
+      "grip": [
+        64,
+        195
+      ],
+      "referenceWidth": 18,
+      "referenceLength": 170
+    }
+  ]
+}

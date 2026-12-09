@@ -1,5 +1,5 @@
-import {newWeaponState, startAttack, advanceAttack, facingForVector, frameForState, DIRECTIONS} from './weapon-lab-core.js';
-import {matrixEntries} from './andrew-matrix.js';
+import {PROFILES, newWeaponState, startAttack, advanceAttack, facingForVector, frameForState, DIRECTIONS, runningAttackCell, runningAttackSource} from './weapon-lab-core.js';
+import {ONE_LABELS, matrixEntries} from './andrew-matrix.js';
 import {loadImage} from './image-loader.js';
 import {CELL, swordBasis, applyBodyOcclusion, runCell, validateSwordCatalog, mergeItemLayers} from './modular-sword-core.js';
 
@@ -8,7 +8,57 @@ const ctx=canvas.getContext('2d');
 const status=document.querySelector('#status');
 const error=document.querySelector('#error');
 const pauseButton=document.querySelector('#pause');
-const roots={slashing:'/assets/sprite-study/andrew-modular/',piercing:'/assets/sprite-study/andrew-modular-piercing/',swordshield:'/assets/sprite-study/andrew-modular-swordshield/',blunt:'/assets/sprite-study/andrew-modular-blunt/',ranged:'/assets/sprite-study/andrew-modular-ranged/',casting:'/assets/sprite-study/andrew-modular-casting/',bluntshield:'/assets/sprite-study/andrew-modular-bluntshield/',piercingshield:'/assets/sprite-study/andrew-modular-piercingshield/',rangedshield:'/assets/sprite-study/andrew-modular-rangedshield/',castingshield:'/assets/sprite-study/andrew-modular-castingshield/'};
+const ONE_CATS=Object.keys(ONE_LABELS);
+const TWO_PROFILES={
+  twopiercing:'two-handed-piercing',
+  twoslashing:'two-handed-slashing',
+  twoblunt:'two-handed-blunt',
+  tworangedlight:'two-handed-ranged-light',
+  tworangedheavy:'two-handed-ranged-heavy',
+  twocasting:'two-handed-casting',
+};
+const roots={
+  slashing:'/assets/sprite-study/andrew-modular/',
+  piercing:'/assets/sprite-study/andrew-modular-piercing/',
+  swordshield:'/assets/sprite-study/andrew-modular-swordshield/',
+  blunt:'/assets/sprite-study/andrew-modular-blunt/',
+  ranged:'/assets/sprite-study/andrew-modular-ranged/',
+  casting:'/assets/sprite-study/andrew-modular-casting/',
+  mixed:'/assets/sprite-study/andrew-modular-mixed/',
+  pairranged:'/assets/sprite-study/andrew-modular-pairranged/',
+  pairblunt:'/assets/sprite-study/andrew-modular-pairblunt/',
+  pairpiercing:'/assets/sprite-study/andrew-modular-pairpiercing/',
+  paircasting:'/assets/sprite-study/andrew-modular-paircasting/',
+  pairslashing:'/assets/sprite-study/andrew-modular-pairslashing/',
+  bluntshield:'/assets/sprite-study/andrew-modular-bluntshield/',
+  piercingshield:'/assets/sprite-study/andrew-modular-piercingshield/',
+  rangedshield:'/assets/sprite-study/andrew-modular-rangedshield/',
+  castingshield:'/assets/sprite-study/andrew-modular-castingshield/',
+  ...Object.fromEntries(
+    ONE_CATS.flatMap(main=>ONE_CATS.filter(off=>off!==main&&!(main==='blunt'&&off==='ranged')).map(off=>[`mix-${main}-${off}`,`/assets/sprite-study/andrew-modular-mix-${main}-${off}/`]))
+  ),
+  ...Object.fromEntries(Object.keys(TWO_PROFILES).map(p=>[p,`/assets/sprite-study/andrew-modular-${p}/`])),
+};
+function parseProfile(profile) {
+  if(profile==='mixed') return {kind:'mixed',main:'blunt',off:'ranged',mainCat:'one-handed-blunt',offCat:'one-handed-ranged',weaponKey:'mixed'};
+  if(profile.startsWith('mix-')) {
+    const [,main,off]=profile.split('-');
+    return {kind:'mixed',main,off,mainCat:`one-handed-${main}`,offCat:`one-handed-${off}`,weaponKey:profile};
+  }
+  if(TWO_PROFILES[profile]) return {kind:'two',mainCat:TWO_PROFILES[profile],weaponKey:profile};
+  if(profile.startsWith('pair')) {
+    const cat=profile.slice(4);
+    const key={pairranged:'pistols',pairblunt:'pair-blunt',pairpiercing:'pair-piercing',paircasting:'pair-casting',pairslashing:'pair-slashing'}[profile];
+    return {kind:'pair',main:cat,mainCat:`one-handed-${cat}`,weaponKey:key};
+  }
+  if(profile==='swordshield'||profile.endsWith('shield')) {
+    const cat=profile==='swordshield'?'slashing':profile.slice(0,-6);
+    const key={swordshield:'swordshield',piercingshield:'rapier',bluntshield:'mace',rangedshield:'pistol',castingshield:'casting'}[profile];
+    return {kind:'shield',main:cat,mainCat:`one-handed-${cat}`,weaponKey:key};
+  }
+  const key={slashing:'sword',piercing:'rapier',blunt:'mace',ranged:'pistol',casting:'casting'}[profile];
+  return {kind:'single',main:profile,mainCat:`one-handed-${profile}`,weaponKey:key};
+}
 const state=newWeaponState('sword');
 const player={x:400,y:350,stride:0,moving:false};
 const mouse={x:620,y:310};
@@ -76,7 +126,9 @@ function aim(e) {
   mouse.y=clamp((e.clientY-r.top)*canvas.height/r.height,0,canvas.height);
 }
 canvas.addEventListener('mousemove',aim);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
+  if(e.button===2){aim(e);if(assets&&!paused)startAttack(state,mouse.x-player.x,mouse.y-player.y,'offhand');e.preventDefault();return;}
   if(e.button!==0)return;
   aim(e);canvas.focus();
   if(assets&&!paused){holding=true;startAttack(state,mouse.x-player.x,mouse.y-player.y);}
@@ -85,7 +137,7 @@ canvas.addEventListener('mousedown',e=>{
 window.addEventListener('mouseup',e=>{if(e.button===0)holding=false;});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
-  if(['w','a','s','d','q','1','2','escape'].includes(k))e.preventDefault();
+  if(['w','a','s','d','q','e','1','2','escape'].includes(k))e.preventDefault();
   if(k==='escape'&&!e.repeat){setPause(!paused);return;}
   if(paused)return;
   if(!e.repeat && /^[1-9]$/.test(k) && assets) {
@@ -93,6 +145,7 @@ window.addEventListener('keydown',e=>{
     if(id) choose(id);
   }
   if(k==='q'&&!e.repeat&&assets)startAttack(state,mouse.x-player.x,mouse.y-player.y,'skill');
+  if(k==='e'&&!e.repeat&&assets)startAttack(state,mouse.x-player.x,mouse.y-player.y,'offhand');
   keys.add(k);
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -110,14 +163,16 @@ function draw() {
   ctx.drawImage(assets.background,0,0);
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.ellipse(player.x,player.y,21,7,0,0,Math.PI*2);ctx.fill();
   const direction=state.attack?.row ?? facingForVector(mouse.x-player.x,mouse.y-player.y,2);
-  const mode=player.moving&&state.attack?'run':'base';
-  const frame=mode==='run'?runCell(state.attack.elapsed,player.stride):frameForState(state,player.moving,player.moving?player.stride:time);
+  const movingAction=player.moving&&state.attack;
+  const mode=movingAction?(PROFILES[state.weapon]?.offhand&&runningAttackSource(state)==='offhand'?'offrun':'run'):'base';
+  const cell=movingAction?runningAttackCell(state,player.stride):null;
+  const frame=movingAction?cell.column+(cell.row-direction*2)*16:frameForState(state,player.moving,player.moving?player.stride:time);
   const image=createFrame(mode,direction,frame,selected);
   ctx.drawImage(image,player.x-96,player.y-159);
   ctx.strokeStyle='#ead8b8';ctx.beginPath();ctx.arc(mouse.x,mouse.y,8,0,2*Math.PI);ctx.stroke();
   // Keep the pose visible while paused so equipment and overlap can be checked.
   if(paused){ctx.fillStyle='rgba(10,12,11,.8)';ctx.fillRect(12,12,88,27);ctx.fillStyle='#f2dfc1';ctx.font='bold 13px system-ui';ctx.fillText('ПАУЗА',22,30);}
-  status.textContent=`${assets.items[selected].name} · ${DIRECTIONS[direction]} · ${state.attack?(state.attack.action==='skill'?'жест навыка':'удар'):player.moving?'бег':'стойка'} · кадр ${frame}`;
+  status.textContent=`${assets.items[selected].name} · ${DIRECTIONS[direction]} · ${state.attack?(state.attack.action==='skill'?'жест навыка':state.attack.action==='offhand'?'действие второй руки':'основное действие'):player.moving?'бег':'стойка'} · кадр ${frame}`;
 }
 function tick(ts){
   if(last===null)last=ts;
@@ -146,22 +201,31 @@ async function getItems(base, category, file='items.json') {
     return {items:Object.fromEntries(entries),order:items.map(item=>item.id)};
   } finally {clearTimeout(timer);}
 }
-async function loadProfile(base, category, background) {
+async function loadProfile(profile, background) {
+  const base=roots[profile], spec=parseProfile(profile);
+  const itemRoot=(spec.kind==='two'||spec.kind==='single')?base:roots[spec.main];
   const [baseBody,baseDepth,runBody,runDepth,sockets,catalog]=await Promise.all([
     loadImage(base+'andrew-base-body.png'),loadImage(base+'andrew-base-depth.png'),
     loadImage(base+'andrew-run-body.png'),loadImage(base+'andrew-run-depth.png'),
-    getSockets(base),getItems(base.endsWith('shield/') ? roots[({ 'one-handed-slashing':'slashing','one-handed-piercing':'piercing','one-handed-blunt':'blunt','one-handed-ranged':'ranged','one-handed-casting':'casting'})[category]] : base,category),
+    getSockets(base),getItems(itemRoot,spec.mainCat),
   ]);
-  const shieldCatalog=base.endsWith('shield/') ? await getItems(roots.swordshield,'shield','shields.json') : null;
-  return {baseBody,baseDepth,runBody,runDepth,background,sockets,items:catalog.items,itemOrder:catalog.order,shields:shieldCatalog?.items,shieldOrder:shieldCatalog?.order};
+  const shieldCatalog=spec.kind==='mixed'
+    ? await getItems(roots[spec.off],spec.offCat)
+    : spec.kind==='pair'
+      ? await getItems(roots[spec.main],spec.mainCat)
+      : spec.kind==='shield'
+        ? await getItems(roots.swordshield,'shield','shields.json')
+        : null;
+  const [offrunBody,offrunDepth]=spec.kind==='mixed'?await Promise.all([loadImage(base+'andrew-offrun-body.png'),loadImage(base+'andrew-offrun-depth.png')]):[];
+  return {baseBody,baseDepth,runBody,runDepth,offrunBody,offrunDepth,background,sockets,items:catalog.items,itemOrder:catalog.order,shields:shieldCatalog?.items,shieldOrder:shieldCatalog?.order};
 }
 async function chooseProfile(profile) {
   if(!roots[profile]) return;
+  const spec=parseProfile(profile);
   const request=++profileRequest;
   error.textContent='Загрузка профиля…';
-  const type=profile==='swordshield'?'slashing':profile.endsWith('shield')?profile.slice(0,-6):profile;
   try {
-    if(!loadedProfiles.has(profile)) loadedProfiles.set(profile,loadProfile(roots[profile],`one-handed-${type}`,background));
+    if(!loadedProfiles.has(profile)) loadedProfiles.set(profile,loadProfile(profile,background));
     const next=await loadedProfiles.get(profile);
     if(request!==profileRequest)return;
     assets=next;error.textContent='';cache.clear();
@@ -171,7 +235,7 @@ async function chooseProfile(profile) {
     return;
   }
   // A different grip/action cannot inherit an in-flight attack.
-  state.attack=null;state.pending=null;state.weapon=({piercing:'rapier',piercingshield:'rapier',blunt:'mace',bluntshield:'mace',ranged:'pistol',rangedshield:'pistol',casting:'casting',castingshield:'casting'})[profile]||'sword';holding=false;
+  state.attack=null;state.pending=null;state.weapon=spec.weaponKey||'sword';holding=false;
   document.querySelectorAll('[data-profile]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.profile===profile)));
   const container=document.querySelector('#items');container.replaceChildren();
   assets.itemOrder.forEach((id,index)=>{
@@ -180,6 +244,7 @@ async function chooseProfile(profile) {
     button.addEventListener('click',()=>choose(id));container.appendChild(button);
   });
   choose(assets.itemOrder[0]);
+  document.querySelector('#shield-title').textContent=(spec.kind==='pair'||spec.kind==='mixed')?'Оружие во второй руке':'Щит во второй руке';
   const shields=document.querySelector('#shields');shields.replaceChildren();selectedShield=null;
   document.querySelector('#shield-section').hidden=!assets.shieldOrder;
   assets.shieldOrder?.forEach(id=>{
@@ -195,7 +260,7 @@ try {
   for(const row of matrixEntries()) {
     const button=document.createElement('button');button.type='button';button.textContent=`${row.label} · ${row.lab?'проба':'нет кадров'}`;
     button.disabled=!row.lab;
-    if(row.lab)button.addEventListener('click',()=>{chooseProfile(row.lab);canvas.scrollIntoView({behavior:'smooth',block:'center'});});
+    if(row.lab){button.dataset.profile=row.lab;button.addEventListener('click',()=>{chooseProfile(row.lab);canvas.scrollIntoView({behavior:'smooth',block:'center'});});}
     matrix.appendChild(button);
   }
   await chooseProfile('slashing');if(assets)requestAnimationFrame(tick);else throw new Error('нет основного профиля');

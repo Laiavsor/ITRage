@@ -6,7 +6,20 @@ export const ITEM_ANCHOR = Object.freeze({x:64,y:180,width:18,length:148});
 
 // Inventory data contains item art and grip geometry, never body animations.
 export function validateSwordCatalog(data, category = 'one-handed-slashing') {
-  const spritePattern = {'one-handed-slashing': /^sword-[a-z-]+\.png$/, 'one-handed-piercing': /^rapier-[a-z-]+\.png$/, 'shield': /^shield-[a-z-]+\.png$/, 'one-handed-blunt': /^mace-[a-z-]+\.png$/, 'one-handed-ranged': /^pistol-[a-z-]+\.png$/, 'one-handed-casting': /^focus-[a-z-]+\.png$/}[category];
+  const spritePattern = {
+    'one-handed-slashing': /^sword-[a-z-]+\.png$/,
+    'one-handed-piercing': /^rapier-[a-z-]+\.png$/,
+    'shield': /^shield-[a-z-]+\.png$/,
+    'one-handed-blunt': /^mace-[a-z-]+\.png$/,
+    'one-handed-ranged': /^pistol-[a-z-]+\.png$/,
+    'one-handed-casting': /^focus-[a-z-]+\.png$/,
+    'two-handed-piercing': /^spear-[a-z-]+\.png$/,
+    'two-handed-slashing': /^greatsword-[a-z-]+\.png$/,
+    'two-handed-blunt': /^maul-[a-z-]+\.png$/,
+    'two-handed-ranged-light': /^carbine-[a-z-]+\.png$/,
+    'two-handed-ranged-heavy': /^heavygun-[a-z-]+\.png$/,
+    'two-handed-casting': /^staff-[a-z-]+\.png$/,
+  }[category];
   if(!spritePattern||data?.category!==category||!Array.isArray(data.items)||!data.items.length)throw new Error('пустой или неподдерживаемый каталог оружия');
   const ids=new Set();
   for(const item of data.items) {

@@ -1,6 +1,24 @@
 // Deterministic timelines for the standalone animation experiment, not the raid.
 export const DIRECTIONS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
 const mainSkill = () => ({duration:.4, actionFrames:[12,13,14,15], sources:['main'], events:[{time:.20,type:'skill'}]});
+const ONE_EVENT = {blunt: 'melee', piercing: 'melee', casting: 'cast', ranged: 'shot', slashing: 'melee'};
+const ONE_LABEL = {blunt: 'Дробящее', piercing: 'Колющее', casting: 'Кастующее', ranged: 'Стрелковое', slashing: 'Рубящее'};
+const mixedPairProfiles = Object.fromEntries(
+  Object.keys(ONE_EVENT).flatMap(main =>
+    Object.keys(ONE_EVENT)
+      .filter(off => off !== main && !(main === 'blunt' && off === 'ranged'))
+      .map(off => {
+        const mType = ONE_EVENT[main], oType = ONE_EVENT[off];
+        return [`mix-${main}-${off}`, {
+          name: `${ONE_LABEL[main]} + ${ONE_LABEL[off].toLowerCase()}`,
+          duration: .4, actionFrames: [12,13,14,15],
+          events: [{time:.20, type:mType, ...(mType==='melee'?{}:{hand:'right'})}],
+          offhand: {duration:.4, actionFrames:[16,17,18,19], events:[{time:.10, type:oType, hand:'left'}]},
+          skill: {duration:.8, actionFrames:[12,13,14,15,16,17,18,19], sources:['main','offhand'], events:[{time:.40, type:'skill'}]},
+        }];
+      })
+  )
+);
 export const PROFILES = Object.freeze({
   mace: {name:'Булава', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
   sword: {name:'Одноручный меч', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
@@ -8,12 +26,23 @@ export const PROFILES = Object.freeze({
   casting: {name:'Фокус', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'cast',hand:'right'}], skill:mainSkill()},
   rapier: {name:'Рапира', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
   swordshield: {name:'Меч + щит', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
+  'pair-blunt': {name:'Парное дробящее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.10,type:'melee',hand:'right'},{time:.30,type:'melee',hand:'left'}], skill:mainSkill()},
+  'pair-piercing': {name:'Парное колющее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.10,type:'melee',hand:'right'},{time:.30,type:'melee',hand:'left'}], skill:mainSkill()},
+  'pair-casting': {name:'Парное кастующее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.10,type:'cast',hand:'right'},{time:.30,type:'cast',hand:'left'}], skill:mainSkill()},
+  'pair-slashing': {name:'Парное рубящее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.10,type:'melee',hand:'right'},{time:.30,type:'melee',hand:'left'}], skill:mainSkill()},
   pistols: {name:'Парные пистолеты', duration:.4, actionFrames:[12,13,14,15], events:[{time:.10,type:'shot',hand:'right'},{time:.30,type:'shot',hand:'left'}], skill:mainSkill()},
+  twopiercing: {name:'Двуручное колющее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
+  twoslashing: {name:'Двуручное рубящее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
+  twoblunt: {name:'Двуручное дробящее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}], skill:mainSkill()},
+  tworangedlight: {name:'Двуручное стрелковое лёгкое', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'shot',hand:'right'}], skill:mainSkill()},
+  tworangedheavy: {name:'Двуручное стрелковое тяжёлое', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'shot',hand:'right'}], skill:mainSkill()},
+  twocasting: {name:'Двуручное кастующее', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'cast',hand:'right'}], skill:mainSkill()},
   mixed: {name:'Булава + пистолет', duration:.4, actionFrames:[12,13,14,15], events:[{time:.20,type:'melee'}],
     offhand:{duration:.4,actionFrames:[16,17,18,19],events:[{time:.10,type:'shot',hand:'left'}]},
     // A deliberately temporary sequential gesture: existing mace swing, then
     // offhand recoil. It is NOT a new simultaneous two-hand animation.
     skill:{duration:.8,actionFrames:[12,13,14,15,16,17,18,19],sources:['main','offhand'],events:[{time:.40,type:'skill'}]}},
+  ...mixedPairProfiles,
 });
 
 export function facingForVector(x,y,fallback=2) {

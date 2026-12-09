@@ -1,0 +1,27 @@
+{
+  "category": "two-handed-ranged-heavy",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Пулемёт · тяжёлый",
+      "sprite": "heavygun-plain.png",
+      "grip": [
+        64,
+        192
+      ],
+      "referenceWidth": 28,
+      "referenceLength": 165
+    },
+    {
+      "id": "tech",
+      "name": "SCCM-огнемёт · прототип",
+      "sprite": "heavygun-tech.png",
+      "grip": [
+        64,
+        192
+      ],
+      "referenceWidth": 28,
+      "referenceLength": 165
+    }
+  ]
+}

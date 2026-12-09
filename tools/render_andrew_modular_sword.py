@@ -14,10 +14,12 @@ from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[1]
 profile=os.environ.get('ANDREW_PROFILE','slashing')
-category={'piercingshield':'piercing','bluntshield':'blunt','rangedshield':'ranged','castingshield':'casting'}.get(profile,profile)
+category={'piercingshield':'piercing','bluntshield':'blunt','rangedshield':'ranged','castingshield':'casting','pairranged':'pairranged','pairblunt':'blunt','pairpiercing':'piercing','paircasting':'casting','pairslashing':'slashing'}.get(profile,profile)
+paired=profile in ('pairranged','pairblunt','pairpiercing','paircasting','pairslashing')
+paired_ref=paired and profile!='pairranged'
 shielded=profile in ('swordshield','piercingshield','bluntshield','rangedshield','castingshield')
-if category not in ('slashing','piercing','swordshield','blunt','ranged','casting'): raise ValueError(f'Unknown profile: {profile}')
-script=ROOT/({'piercing':'tools/render_flare_andrew_rapier.py','swordshield':'tools/render_flare_andrew_swordshield.py','slashing':'tools/render_flare_andrew_sword.py','blunt':'tools/render_andrew_additional_onehand.py','ranged':'tools/render_andrew_additional_onehand.py','casting':'tools/render_andrew_additional_onehand.py'}[category])
+if category not in ('slashing','piercing','swordshield','blunt','ranged','casting','pairranged'): raise ValueError(f'Unknown profile: {profile}')
+script=ROOT/({'piercing':'tools/render_flare_andrew_rapier.py','swordshield':'tools/render_flare_andrew_swordshield.py','slashing':'tools/render_flare_andrew_sword.py','blunt':'tools/render_andrew_additional_onehand.py','ranged':'tools/render_andrew_additional_onehand.py','casting':'tools/render_andrew_additional_onehand.py','pairranged':'tools/render_flare_andrew_dual.py'}[category])
 source=script.read_text()
 if category in ('blunt','ranged','casting'):
     ns={'__file__':str(script),'__name__':'__modular_setup__'}
@@ -28,6 +30,11 @@ else:
     assert source.count(marker)==1
     ns={'__file__':str(script),'__name__':'__modular_setup__'}
     exec(compile(source.split(marker)[0],str(script),'exec'),ns)
+if paired_ref:
+    from andrew_modular_pairs import bake_paired_hands, make_left_reference
+    ref='Rapier blade' if category=='piercing' else 'Reference blade' if category in ('blunt','casting') else 'Sword tapered blade'
+    bake_paired_hands(ns['scene'],ns['arm'],ns['bpy'])
+    make_left_reference(ns['scene'],ns['arm'],ns['bpy'],ref,ns['weighted_mesh'],ns['steel'])
 if shielded and profile!='swordshield':
     shield_source=(ROOT/'tools/render_flare_andrew_swordshield.py').read_text()
     fragment='# Pose the shield arm'+shield_source.split('# Pose the shield arm',1)[1].split('\nfor direction in range(8):',1)[0]
@@ -39,7 +46,7 @@ from andrew_modular_posture import straighten_running_posture, merged_running_ac
 
 # The sword is a rigged measurement tool, NEVER visible in the body render.
 for ob in scene.objects:
-    if ob.name.startswith(('Sword ','Rapier ','Shield ','Reference ')): ob.hide_render=True
+    if ob.name.startswith(('Sword ','Rapier ','Shield ','Reference ')) or (paired and ob.name.startswith(('Right ','Left '))): ob.hide_render=True
 
 # As in the existing run/attack experiment, bake exact combinations of upper
 # body and run-cycle legs; the resulting sheet is still a BODY-only sheet.
@@ -50,7 +57,7 @@ def capture(frame):
 # the rig's root, so the correction keeps Hip and both feet in their old poses.
 straighten_running_posture(scene,arm,bpy)
 run=[capture(f) for f in range(5,13)]
-action=[capture(f) for f in range(13,17)]
+action=[capture(f) for f in (range(33,37) if profile=='pairranged' else range(13,17))]
 lower={b.name for b in arm.data.bones if b.name=='Hip' or 'Hip' in {p.name for p in b.parent_recursive}}
 assert 'Upperarm.Right' not in lower and 'Thigh.Right' in lower
 for upper in range(4):
@@ -83,7 +90,18 @@ def projected(world):
     p=world_to_camera_view(scene,scene.camera,world)
     return [round(p.x*192,5),round((1-p.y)*192,5),round(p.z,6)]
 
+def pistol_socket(side):
+    obj=bpy.data.objects[side+' casing'].evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh=obj.to_mesh()
+    p=[obj.matrix_world @ mesh.vertices[i].co for i in range(8)]
+    left=(p[3]+p[7])*.5;right=(p[2]+p[6])*.5
+    origin=(left+right)*.5;tip=(p[0]+p[1]+p[4]+p[5])*.25
+    result={'origin':projected(origin),'tip':projected(tip),'left':projected(left),'right':projected(right)}
+    obj.to_mesh_clear()
+    return result
+
 def socket():
+    if profile=='pairranged': return pistol_socket('Right')
     obj=bpy.data.objects['Rapier blade' if category=='piercing' else 'Reference blade' if category in ('blunt','ranged','casting') else 'Sword tapered blade'].evaluated_get(bpy.context.evaluated_depsgraph_get())
     mesh=obj.to_mesh()
     points=[obj.matrix_world @ mesh.vertices[i].co for i in (0,1,2,3,8)]
@@ -91,6 +109,15 @@ def socket():
     right=(points[1]+points[2])*.5
     origin=(left+right)*.5
     result={'origin':projected(origin),'tip':projected(points[4]),'left':projected(left),'right':projected(right)}
+    obj.to_mesh_clear()
+    return result
+
+def left_reference_socket():
+    obj=bpy.data.objects['Left reference'].evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh=obj.to_mesh()
+    p=[obj.matrix_world @ mesh.vertices[i].co for i in (0,1,2,3,8)]
+    left=(p[0]+p[3])*.5;right=(p[1]+p[2])*.5
+    result={'origin':projected((left+right)*.5),'tip':projected(p[4]),'left':projected(left),'right':projected(right)}
     obj.to_mesh_clear()
     return result
 
@@ -106,14 +133,14 @@ def shield_socket():
     return result
 
 metadata={'cell':192,'anchor':[96,159],'depthScale':4096,'base':[[] for _ in range(8)],'run':[[] for _ in range(8)]}
-if shielded: metadata['offhand']={mode:[[] for _ in range(8)] for mode in ('base','run')}
+if shielded or paired: metadata['offhand']={mode:[[] for _ in range(8)] for mode in ('base','run')}
 for direction in range(8):
     platform.rotation_euler.z=base_rotation-math.radians(45*(direction+1))
-    for mode,frames in [('base',range(1,17)),('run',range(100,132))]:
+    for mode,frames in [('base',list(range(1,13))+list(range(33,37)) if profile=='pairranged' else range(1,17)),('run',range(100,132))]:
         for column,frame in enumerate(frames):
             scene.frame_set(frame);bpy.context.view_layer.update()
             metadata[mode][direction].append(socket())
-            if shielded: metadata['offhand'][mode][direction].append(shield_socket())
+            if shielded or paired: metadata['offhand'][mode][direction].append(pistol_socket('Left') if profile=='pairranged' else left_reference_socket() if paired_ref else shield_socket())
             stem=f'{mode}-d{direction}-f{column:02}'
             output.file_slots[0].path=stem+'-z-'
             scene.render.filepath=str(out/(stem+'-body.png'))

@@ -1,0 +1,27 @@
+{
+  "category": "two-handed-casting",
+  "items": [
+    {
+      "id": "plain",
+      "name": "Посох · учебный",
+      "sprite": "staff-plain.png",
+      "grip": [
+        64,
+        130
+      ],
+      "referenceWidth": 20,
+      "referenceLength": 105
+    },
+    {
+      "id": "tech",
+      "name": "Посох · консольный",
+      "sprite": "staff-tech.png",
+      "grip": [
+        64,
+        130
+      ],
+      "referenceWidth": 20,
+      "referenceLength": 105
+    }
+  ]
+}

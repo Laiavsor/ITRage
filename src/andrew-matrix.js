@@ -2,17 +2,36 @@
 import {ONE_HAND,TWO_HAND,resolveEquipment} from './equipment-animation.js';
 export const ONE_LABELS=Object.freeze({blunt:'дробящее',piercing:'колющее',casting:'кастующее',ranged:'стрелковое',slashing:'рубящее'});
 export const TWO_LABELS=Object.freeze({piercing:'колющее',slashing:'рубящее',blunt:'дробящее','ranged-light':'стрелковое лёгкое','ranged-heavy':'стрелковое тяжёлое',casting:'кастующее'});
-const available=Object.freeze({
-  'one:blunt+empty':'blunt',
-  'one:ranged+empty':'ranged',
-  'one:casting+empty':'casting',
-  'one:slashing+empty':'slashing',
-  'one:piercing+empty':'piercing',
-  'one:slashing+shield':'swordshield',
-  'one:blunt+shield':'bluntshield',
-  'one:piercing+shield':'piercingshield',
-  'one:ranged+shield':'rangedshield',
-  'one:casting+shield':'castingshield',
+const available = Object.freeze({
+  'one:blunt+empty': 'blunt',
+  'one:ranged+empty': 'ranged',
+  'one:casting+empty': 'casting',
+  'one:slashing+empty': 'slashing',
+  'one:piercing+empty': 'piercing',
+  'one:slashing+shield': 'swordshield',
+  'one:blunt+shield': 'bluntshield',
+  'one:piercing+shield': 'piercingshield',
+  'one:ranged+shield': 'rangedshield',
+  'one:casting+shield': 'castingshield',
+  'pair:ranged': 'pairranged',
+  'pair:blunt': 'pairblunt',
+  'pair:piercing': 'pairpiercing',
+  'pair:casting': 'paircasting',
+  'pair:slashing': 'pairslashing',
+  'one:blunt+one:ranged': 'mixed',
+  ...Object.fromEntries(
+    ONE_HAND.flatMap(main =>
+      ONE_HAND
+        .filter(off => off !== main && !(main === 'blunt' && off === 'ranged'))
+        .map(off => [`one:${main}+one:${off}`, `mix-${main}-${off}`])
+    )
+  ),
+  'two:piercing': 'twopiercing',
+  'two:slashing': 'twoslashing',
+  'two:blunt': 'twoblunt',
+  'two:ranged-light': 'tworangedlight',
+  'two:ranged-heavy': 'tworangedheavy',
+  'two:casting': 'twocasting',
 });
 export function matrixEntries() {
   const out=[];

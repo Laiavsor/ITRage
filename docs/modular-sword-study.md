@@ -64,48 +64,66 @@ Q, 1/2, Esc. `docs/modular-sword-swap.gif` показывает переключ
 набор тела. Добавление предмета в каталог не означает, что его посадка для
 любого хвата и движения автоматически художественно верна.
 
-## Что не готово
+## Что готово и что осталось
 
-Обозреватель матрицы внизу стенда показывает все 41 сочетание, но включает
-только реально отрендеренные профили (10 из 41); серые пункты недоступны.
+Обозреватель матрицы внизу стенда (`#matrix`) показывает и открывает все **41 / 41**
+сочетаний для Эндрю:
 
-Один герой, десять черновых профилей: все пять одноручных категорий с пустой
-второй рукой или щитом. В каждой категории по два сменных предмета, щита
-также два. Дробящее использует исходный замах булавы, стрелковое — прицел и
-отдачу, кастующее — жест, колющее — укол, рубящее — замах. Это черновая
-проверка движений, а не доведённые до качества игровые анимации. **Полная матрица ещё не
-реализована**: нет раздельных действий рук, блокирования щитом, парного,
-двуручного, других категорий,
-механики урона, переходов ко всем действиям или интеграции в рейд. Профили по
-матрице по-прежнему нужны. Прицел определяет ракурс и для ног; стрейф и бег
-назад остаются на будущее.
+- **5 одноручных с пустой второй рукой** (`blunt`, `piercing`, `casting`, `ranged`, `slashing`);
+- **5 одноручных со щитом** (`bluntshield`, `piercingshield`, `castingshield`, `rangedshield`, `swordshield`);
+- **5 однотипных парных** (`pairblunt`, `pairpiercing`, `paircasting`, `pairranged`, `pairslashing`) с поочерёдным действием рук и общим сокетом второй руки;
+- **20 разнотипных пар** (`mixed` для дробящего + стрелкового и 19 профилей `mix-<main>-<off>` для остальных несовпадающих сочетаний) с раздельными ЛКМ (`main`), E/ПКМ (`offhand`, отдельный лист `andrew-offrun-*` при действии на бегу) и последовательным жестом навыка `Q`;
+- **6 двуручных классов** (`twopiercing`, `twoslashing`, `twoblunt`, `tworangedlight`, `tworangedheavy`, `twocasting`) с собственными каталогами (`spear`, `greatsword`, `maul`, `carbine`, `heavygun`, `staff`) и двуручной IK-стойкой обеих рук.
+
+Для уменьшения веса без потери чёткости и точности глубины атласы двуручных и
+новых смешанных профилей сжимаются модулем `tools/andrew_modular_pack_util.py`:
+тело кодируется в палитровый RGBA (`P`, 256 цветов с выделенными уровнями альфы
+на границе), а карта глубины — в квантованный 8-битный RGB (`q8 RGB`, точность
+1/512 единицы при том же `depthScale=4096`).
+
+Это полный черновой набор всех 41 профиля Эндрю для визуальной проверки хвата,
+поз и перекрытий. Предметы временные, двуручные и смешанные позы являются
+процедурными черновиками и ещё требуют художественной проверки; блок щитом,
+стрейф/бег назад, механика урона, интеграция в основной рейд и отдельные ассеты
+для Максона и Яра пока не сделаны.
 
 ## Воспроизведение и проверка
 
 На основе FLARE Game `c641d2ac2801617f6be3e327454de39250d489b9`, его авторов
 и нашей переработанной v2-модели; FLARE-derived изображения CC BY-SA 3.0,
-`licenses/flare-cc-by-sa-3.txt`. Тестовые мечи, рапиры и щиты — новые изображения проекта.
+`licenses/flare-cc-by-sa-3.txt`. Тестовые предметы и щиты — новые изображения проекта.
 Необходимы источники и Blender/bpy как в `docs/andrew-flare-v2.md`, а также
-Pillow и NumPy:
+Pillow и SciPy (NumPy не требуется):
 
 ```
 tools/get_flare_model_sources.sh
-python3 tools/render_andrew_modular_sword.py
-python3 tools/package_andrew_modular_sword.py
+# Одноручные, щитовые и парные (15 профилей):
 python3 tools/build_modular_test_swords.py
-ANDREW_PROFILE=piercing python3 tools/render_andrew_modular_sword.py
-ANDREW_PROFILE=piercing python3 tools/package_andrew_modular_sword.py
 python3 tools/build_modular_test_rapiers.py
-ANDREW_PROFILE=swordshield python3 tools/render_andrew_modular_sword.py
-ANDREW_PROFILE=swordshield python3 tools/package_andrew_modular_sword.py
 python3 tools/build_modular_test_shields.py
 python3 tools/build_modular_onehand_items.py
-# Для каждой из категорий blunt, ranged, casting, piercingshield,
-# bluntshield, rangedshield, castingshield (пример):
-ANDREW_PROFILE=blunt python3 tools/render_andrew_modular_sword.py
-ANDREW_PROFILE=blunt python3 tools/package_andrew_modular_sword.py
+# Для каждого профиля (slashing, piercing, swordshield, blunt, ranged, casting,
+# piercingshield, bluntshield, rangedshield, castingshield,
+# pairranged, pairblunt, pairpiercing, paircasting, pairslashing):
+ANDREW_PROFILE=<profile> python3 tools/render_andrew_modular_sword.py
+ANDREW_PROFILE=<profile> python3 tools/package_andrew_modular_sword.py
+
+# Базовый разнородный профиль (one:blunt + one:ranged):
+python3 tools/render_andrew_modular_mixed.py
+python3 tools/package_andrew_modular_mixed.py
+
+# 19 остальных разнородных пар (mix-<main>-<off>):
+python3 tools/render_andrew_modular_mixpair.py
+
+# 6 двуручных классов:
+python3 tools/build_modular_twohand_items.py
+python3 tools/render_andrew_modular_twohand.py
+python3 tools/package_andrew_modular_twohand.py
+
+# Проверки:
 python3 test/test_andrew_modular.py
-python3 test/test_andrew_run_posture.py  # с Blender bpy и исходниками FLARE
+python3 test/test_andrew_modular_pairs.py
+python3 test/test_andrew_run_posture.py
 npm test
 ```
 
