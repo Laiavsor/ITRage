@@ -3,6 +3,7 @@ import {ONE_LABELS, matrixEntries} from './andrew-matrix.js';
 import {loadImage} from './image-loader.js';
 import {CELL, swordBasis, applyBodyOcclusion, runCell, validateSwordCatalog, mergeItemLayers} from './modular-sword-core.js';
 
+window.__modularLabBooted=true;
 const canvas=document.querySelector('#scene');
 const ctx=canvas.getContext('2d');
 const status=document.querySelector('#status');
@@ -18,26 +19,26 @@ const TWO_PROFILES={
   twocasting:'two-handed-casting',
 };
 const roots={
-  slashing:'/assets/sprite-study/andrew-modular/',
-  piercing:'/assets/sprite-study/andrew-modular-piercing/',
-  swordshield:'/assets/sprite-study/andrew-modular-swordshield/',
-  blunt:'/assets/sprite-study/andrew-modular-blunt/',
-  ranged:'/assets/sprite-study/andrew-modular-ranged/',
-  casting:'/assets/sprite-study/andrew-modular-casting/',
-  mixed:'/assets/sprite-study/andrew-modular-mixed/',
-  pairranged:'/assets/sprite-study/andrew-modular-pairranged/',
-  pairblunt:'/assets/sprite-study/andrew-modular-pairblunt/',
-  pairpiercing:'/assets/sprite-study/andrew-modular-pairpiercing/',
-  paircasting:'/assets/sprite-study/andrew-modular-paircasting/',
-  pairslashing:'/assets/sprite-study/andrew-modular-pairslashing/',
-  bluntshield:'/assets/sprite-study/andrew-modular-bluntshield/',
-  piercingshield:'/assets/sprite-study/andrew-modular-piercingshield/',
-  rangedshield:'/assets/sprite-study/andrew-modular-rangedshield/',
-  castingshield:'/assets/sprite-study/andrew-modular-castingshield/',
+  slashing:'./assets/sprite-study/andrew-modular/',
+  piercing:'./assets/sprite-study/andrew-modular-piercing/',
+  swordshield:'./assets/sprite-study/andrew-modular-swordshield/',
+  blunt:'./assets/sprite-study/andrew-modular-blunt/',
+  ranged:'./assets/sprite-study/andrew-modular-ranged/',
+  casting:'./assets/sprite-study/andrew-modular-casting/',
+  mixed:'./assets/sprite-study/andrew-modular-mixed/',
+  pairranged:'./assets/sprite-study/andrew-modular-pairranged/',
+  pairblunt:'./assets/sprite-study/andrew-modular-pairblunt/',
+  pairpiercing:'./assets/sprite-study/andrew-modular-pairpiercing/',
+  paircasting:'./assets/sprite-study/andrew-modular-paircasting/',
+  pairslashing:'./assets/sprite-study/andrew-modular-pairslashing/',
+  bluntshield:'./assets/sprite-study/andrew-modular-bluntshield/',
+  piercingshield:'./assets/sprite-study/andrew-modular-piercingshield/',
+  rangedshield:'./assets/sprite-study/andrew-modular-rangedshield/',
+  castingshield:'./assets/sprite-study/andrew-modular-castingshield/',
   ...Object.fromEntries(
-    ONE_CATS.flatMap(main=>ONE_CATS.filter(off=>off!==main&&!(main==='blunt'&&off==='ranged')).map(off=>[`mix-${main}-${off}`,`/assets/sprite-study/andrew-modular-mix-${main}-${off}/`]))
+    ONE_CATS.flatMap(main=>ONE_CATS.filter(off=>off!==main&&!(main==='blunt'&&off==='ranged')).map(off=>[`mix-${main}-${off}`,`./assets/sprite-study/andrew-modular-mix-${main}-${off}/`]))
   ),
-  ...Object.fromEntries(Object.keys(TWO_PROFILES).map(p=>[p,`/assets/sprite-study/andrew-modular-${p}/`])),
+  ...Object.fromEntries(Object.keys(TWO_PROFILES).map(p=>[p,`./assets/sprite-study/andrew-modular-${p}/`])),
 };
 function parseProfile(profile) {
   if(profile==='mixed') return {kind:'mixed',main:'blunt',off:'ranged',mainCat:'one-handed-blunt',offCat:'one-handed-ranged',weaponKey:'mixed'};
@@ -254,7 +255,7 @@ async function chooseProfile(profile) {
   if(assets.shieldOrder) chooseShield(assets.shieldOrder[0]);
 }
 try {
-  background=await loadImage('/assets/sprite-study/flare-redraw-v2/scene-background.png');
+  background=await loadImage('./assets/sprite-study/flare-redraw-v2/scene-background.png');
   document.querySelectorAll('[data-profile]').forEach(b=>b.addEventListener('click',()=>chooseProfile(b.dataset.profile)));
   const matrix=document.querySelector('#matrix');
   for(const row of matrixEntries()) {

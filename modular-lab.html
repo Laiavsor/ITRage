@@ -15,4 +15,18 @@
 <section><h2>Ограничения</h2><p class="caption">Собраны все 41 модульная проба матрицы: 5 одноручных, 5 со щитом, 5 парных, 20 разнотипных пар и 6 двуручных классов. Предметы временные. Глубина оружия приближена плоскостью; позы — процедурный черновик для визуальной проверки; блок щитом пока не добавлен.</p></section></aside></div>
 <details open><summary>Полная матрица профилей — 41 / 41 готовы к проверке</summary><p class="caption">Показаны все 41 сочетание: одноручные, щитовые, парные, разнотипные пары и двуручные классы. Любая кнопка открывает соответствующую модульную пробу.</p><div id="matrix" class="matrix-grid"></div></details>
 <p class="caption">Основа персонажа: <a href="https://github.com/flareteam/flare-game">FLARE Game</a>, CC BY-SA 3.0. Изображения мечей — временные.</p>
-</main><script type="module" src="/src/modular-lab.js"></script></body></html>
+</main>
+<script>
+if (location.protocol === 'file:') {
+  document.querySelector('#status').textContent = 'Нельзя открыть напрямую как file:// — браузер блокирует JS-модули.';
+  document.querySelector('#error').textContent = 'Запустите start-modular.bat (Windows) или ./start-modular.sh (Linux/macOS), либо npm start, и откройте http://localhost:3000/modular-lab.html';
+} else {
+  setTimeout(function () {
+    if (!window.__modularLabBooted) {
+      document.querySelector('#status').textContent = 'Не удалось запустить ./src/modular-lab.js';
+      document.querySelector('#error').textContent = 'Убедитесь, что сервер запущен из корня распакованной папки (start-modular.bat / npm start / python -m http.server) и открыт адрес http://localhost:3000/modular-lab.html';
+    }
+  }, 4000);
+}
+</script>
+<script type="module" src="./src/modular-lab.js"></script></body></html>
