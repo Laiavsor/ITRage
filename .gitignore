@@ -5,6 +5,7 @@ node_modules/
 .cache/
 dist/
 ITRage-modular-41.zip
+ITRage-rest.zip
 
 # Unity-generated caches and machine-specific settings
 unity/**/Library/
