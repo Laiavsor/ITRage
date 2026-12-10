@@ -3,6 +3,8 @@ node_modules/
 .DS_Store
 
 .cache/
+dist/
+ITRage-modular-41.zip
 
 # Unity-generated caches and machine-specific settings
 unity/**/Library/
